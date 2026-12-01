@@ -9,7 +9,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 🧠 **Run any ONNX model** with a few lines of code
 
-> **Status: early preview (0.1.0).** The API may still change. Kokoro voice files are not
+> **Status: early preview (0.1.1).** The API may still change. Kokoro voice files are not
 > hosted for download yet, so for now you add them to your app yourself (see
 > [Step 2](#2-add-a-voice)).
 
