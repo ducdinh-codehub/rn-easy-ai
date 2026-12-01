@@ -22,3 +22,6 @@ example/.expo/
 
 # Copied from the root README by prepack, so npm shows it
 packages/rn-easy-ai/README.md
+
+# Converted model files (hosted separately, not in git)
+models-out/

@@ -6,6 +6,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
+- 🪪 **Vietnamese OCR** *(coming soon)*: read text from ID cards and documents
 - 🧠 **Run any ONNX model** with a few lines of code
 
 > **Status: early preview (0.1.0).** The API may still change. Kokoro voice files are not
@@ -22,6 +23,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - [Text-to-speech](#text-to-speech)
 - [Speaker verification](#speaker-verification)
 - [Voice analysis](#voice-analysis)
+- [Vietnamese OCR (coming soon)](#vietnamese-ocr-coming-soon)
 - [Run your own ONNX model](#run-your-own-onnx-model)
 - [Managing models](#managing-models)
 - [Troubleshooting](#troubleshooting)
@@ -300,6 +302,85 @@ if (result) {
 
 ---
 
+## Vietnamese OCR (coming soon)
+
+Read printed Vietnamese text, with all its accents, from a photo: ID cards (CCCD), forms,
+receipts. Built for eKYC.
+
+> **Status:** the model is converted and tested, but the easy API (`rn-easy-ai/ocr`) is not
+> released yet. Until then you can try the model yourself with
+> [`loadOnnxModel`](#run-your-own-onnx-model), as shown below.
+
+### The model
+
+| | |
+|---|---|
+| Model | [EasyOCR](https://github.com/JaidedAI/EasyOCR) `latin_g2` text recognizer (Apache-2.0) |
+| Reads | Vietnamese with full diacritics, plus English and other Latin-script languages, digits and punctuation (351 characters) |
+| Size | 15.4 MB, one file for any line length |
+| Accuracy check | Gives the same result as the original PyTorch model on ONNX Runtime 1.27.0 (same character at every position) |
+
+It reads **one line of text at a time**. It does not find where the lines are in a photo,
+so you crop each line first (on an ID card, the field positions are fixed).
+
+### Try it now
+
+Convert the model yourself (needs [uv](https://docs.astral.sh/uv/)). This clones the repo,
+downloads the official weights, exports them to ONNX and checks the result against PyTorch:
+
+```sh
+git clone https://github.com/ducdinh-codehub/rn-easy-ai.git && cd rn-easy-ai
+uv run scripts/models/convert_easyocr_onnx.py
+# → models-out/easyocr-latin-g2/easyocr_latin_g2.onnx and charset.json
+```
+
+Add both files to your app, then:
+
+```ts
+import { loadOnnxModel, tensor, asFloat32, output } from 'rn-easy-ai';
+import charset from './charset.json';
+
+const ocr = await loadOnnxModel(modelUri);
+
+// `pixels`: one cropped text line, grayscale, 64 px high, values 0..255.
+// Keep the line's real proportions (don't squeeze it); make the width a multiple of 4.
+function readLine(pixels: Float32Array, width: number): string {
+  const x = pixels.map((v) => (v / 255 - 0.5) / 0.5);
+  const [result] = ocr.runSync([tensor('x', 'float32', x, [1, 1, 64, width])]);
+  const logits = asFloat32(result!);
+
+  // Pick the best character at each step, skip blanks (class 0) and repeats.
+  const classes = charset.length + 1;
+  let text = '';
+  let previous = 0;
+  for (let step = 0; step < logits.length / classes; step++) {
+    let best = 0;
+    for (let c = 1; c < classes; c++) {
+      if (logits[step * classes + c]! > logits[step * classes + best]!) best = c;
+    }
+    if (best !== 0 && best !== previous) text += charset[best - 1];
+    previous = best;
+  }
+  return text;
+}
+```
+
+**Tips for good results**
+
+- **Don't squeeze the line.** Resize it to 64 px high and let the width follow (about
+  `64 × width ÷ height`). Squeezing a long line into a narrow image makes the text unreadable.
+- Pad the right side by repeating the last column of pixels, not with white or black.
+- Several lines can be read in one call by stacking them: shape `[lines, 1, 64, width]`.
+
+### Planned
+
+- `TextRecognizer` in `rn-easy-ai/ocr` that takes an image URI and returns the text
+- Automatic model download
+- A smaller model file
+- Text detection, to find lines in any photo, not just ID cards
+
+---
+
 ## Run your own ONNX model
 
 Use the same runtime for image classification, OCR, embeddings or any other ONNX model.
@@ -404,5 +485,6 @@ and Android.
 
 MIT
 
-Bundled headers: ONNX Runtime (MIT) and sherpa-onnx (Apache-2.0). Each model has its own
+Bundled headers: ONNX Runtime (MIT) and sherpa-onnx (Apache-2.0). The OCR model comes from
+EasyOCR (Apache-2.0). Each model has its own
 license, which you can see with `ModelManager.list()`.
