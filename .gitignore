@@ -19,3 +19,6 @@ packages/*/prebuilt/
 example/ios/
 example/android/
 example/.expo/
+
+# Copied from the root README by prepack, so npm shows it
+packages/rn-easy-ai/README.md

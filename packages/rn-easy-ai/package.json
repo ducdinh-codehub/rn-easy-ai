@@ -50,7 +50,7 @@
     "test": "vitest run",
     "specs": "nitrogen --logLevel=\"debug\"",
     "build": "bob build",
-    "prepack": "yarn specs && yarn build"
+    "prepack": "cp ../../README.md README.md && yarn specs && yarn build"
   },
   "keywords": [
     "react-native",
