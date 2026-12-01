@@ -40,6 +40,7 @@
     "nitro.json",
     "react-native.config.js",
     "README.md",
+    "LICENSE",
     "!android/build",
     "!android/.cxx",
     "!android/.gradle",
@@ -50,7 +51,7 @@
     "test": "vitest run",
     "specs": "nitrogen --logLevel=\"debug\"",
     "build": "bob build",
-    "prepack": "cp ../../README.md README.md && yarn specs && yarn build"
+    "prepack": "cp ../../README.md ../../LICENSE . && yarn specs && yarn build"
   },
   "keywords": [
     "react-native",
