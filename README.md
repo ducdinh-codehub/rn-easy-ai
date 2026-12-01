@@ -6,7 +6,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
-- 🪪 **Vietnamese OCR** *(coming soon)*: read text from ID cards and documents
+- 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 🧠 **Run any ONNX model** with a few lines of code
 
 > **Status: early preview (0.1.0).** The API may still change. Kokoro voice files are not
@@ -23,7 +23,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - [Text-to-speech](#text-to-speech)
 - [Speaker verification](#speaker-verification)
 - [Voice analysis](#voice-analysis)
-- [Vietnamese OCR (coming soon)](#vietnamese-ocr-coming-soon)
+- [Vietnamese OCR](#vietnamese-ocr)
 - [Run your own ONNX model](#run-your-own-onnx-model)
 - [Managing models](#managing-models)
 - [Troubleshooting](#troubleshooting)
@@ -302,14 +302,12 @@ if (result) {
 
 ---
 
-## Vietnamese OCR (coming soon)
+## Vietnamese OCR
 
 Read printed Vietnamese text, with all its accents, from a photo: ID cards (CCCD), forms,
 receipts. Built for eKYC.
 
-> **Status:** the model is converted and tested, but the easy API (`rn-easy-ai/ocr`) is not
-> released yet. Until then you can try the model yourself with
-> [`loadOnnxModel`](#run-your-own-onnx-model), as shown below.
+You run the OCR model with [`loadOnnxModel`](#run-your-own-onnx-model), as shown below.
 
 ### The model
 
@@ -323,7 +321,7 @@ receipts. Built for eKYC.
 It reads **one line of text at a time**. It does not find where the lines are in a photo,
 so you crop each line first (on an ID card, the field positions are fixed).
 
-### Try it now
+### Get the model
 
 Convert the model yourself (needs [uv](https://docs.astral.sh/uv/)). This clones the repo,
 downloads the official weights, exports them to ONNX and checks the result against PyTorch:
@@ -333,6 +331,8 @@ git clone https://github.com/ducdinh-codehub/rn-easy-ai.git && cd rn-easy-ai
 uv run scripts/models/convert_easyocr_onnx.py
 # → models-out/easyocr-latin-g2/easyocr_latin_g2.onnx and charset.json
 ```
+
+### Read a line of text
 
 Add both files to your app, then:
 
@@ -372,7 +372,7 @@ function readLine(pixels: Float32Array, width: number): string {
 - Pad the right side by repeating the last column of pixels, not with white or black.
 - Several lines can be read in one call by stacking them: shape `[lines, 1, 64, width]`.
 
-### Planned
+### Roadmap
 
 - `TextRecognizer` in `rn-easy-ai/ocr` that takes an image URI and returns the text
 - Automatic model download
