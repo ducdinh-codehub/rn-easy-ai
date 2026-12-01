@@ -412,19 +412,19 @@ session.dispose();
 Every model the library supports, in one place. Models marked **Auto** download the first
 time you load them. **Manual** ones you add to your app yourself (see the notes below).
 
-| Feature | Model id | Model | Size | Languages | Download | License | Tested on device |
-|---|---|---|---|---|---|---|---|
-| Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 | ✅ iOS, Android |
-| Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 | Not yet |
-| TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Manual ¹ | Apache-2.0 | ✅ `mai_linh`, `duc_an` |
-| Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 | ✅ iOS, Android |
-| Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 | Not yet |
-| Speaker verification | `speaker-eres2net-en` | ERes2Net (3D-Speaker) | 25 MB | English | Auto | Apache-2.0 | Not yet |
-| Speaker verification | `speaker-resnet34-en` | ResNet34 (WeSpeaker) | 25 MB | English | Auto | Apache-2.0 | Not yet |
-| Speaker verification | `speaker-titanet-small` | TitaNet Small (NVIDIA NeMo) | 38 MB | English | Auto | CC-BY-4.0 ² | Not yet |
-| OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ³ | Apache-2.0 | Checked on desktop ONNX Runtime 1.27.0 |
-| Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ⁴ | Per voice | Not yet |
-| Voice analysis | — | No model needed | 0 | Any | — | — | ✅ |
+| Feature | Model id | Model | Size | Languages | Download | License |
+|---|---|---|---|---|---|---|
+| Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 |
+| Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 |
+| TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Manual ¹ | Apache-2.0 |
+| Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 |
+| Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 |
+| Speaker verification | `speaker-eres2net-en` | ERes2Net (3D-Speaker) | 25 MB | English | Auto | Apache-2.0 |
+| Speaker verification | `speaker-resnet34-en` | ResNet34 (WeSpeaker) | 25 MB | English | Auto | Apache-2.0 |
+| Speaker verification | `speaker-titanet-small` | TitaNet Small (NVIDIA NeMo) | 38 MB | English | Auto | CC-BY-4.0 ² |
+| OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ³ | Apache-2.0 |
+| Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ⁴ | Per voice |
+| Voice analysis | — | No model needed | 0 | Any | — | — |
 
 **Audio formats:** Kokoro outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
 sample rates are resampled for you.
@@ -435,8 +435,6 @@ sample rates are resampled for you.
 3. Export it with `scripts/models/convert_easyocr_onnx.py` (see
    [Vietnamese OCR](#get-the-model)).
 4. Download and extract the voice folder yourself (see [Piper voices](#piper-voices)).
-
-"Not yet" means the model is supported by the code but hasn't been run on a phone yet.
 
 ---
 
