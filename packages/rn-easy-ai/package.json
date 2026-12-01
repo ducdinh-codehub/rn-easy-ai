@@ -1,0 +1,102 @@
+{
+  "name": "rn-easy-ai",
+  "version": "0.1.0",
+  "description": "On-device AI for React Native: TTS, speaker verification, eKYC OCR and ONNX inference on one shared ONNX Runtime.",
+  "license": "MIT",
+  "author": "Duc Dinh <dinhduc4work@gmail.com>",
+  "main": "./lib/module/index.js",
+  "types": "./lib/typescript/index.d.ts",
+  "react-native": "./src/index.ts",
+  "source": "./src/index.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./lib/typescript/index.d.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./tts": {
+      "source": "./src/tts/index.ts",
+      "types": "./lib/typescript/tts/index.d.ts",
+      "default": "./lib/module/tts/index.js"
+    },
+    "./voice": {
+      "source": "./src/voice/index.ts",
+      "types": "./lib/typescript/voice/index.d.ts",
+      "default": "./lib/module/voice/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "sherpaOnnxVersion": "1.13.4",
+  "onnxruntimeVersion": "1.27.0",
+  "files": [
+    "src",
+    "lib",
+    "cpp",
+    "nitrogen",
+    "android",
+    "ios",
+    "scripts",
+    "*.podspec",
+    "nitro.json",
+    "react-native.config.js",
+    "README.md",
+    "!android/build",
+    "!android/.cxx",
+    "!android/.gradle",
+    "!**/__tests__"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "specs": "nitrogen --logLevel=\"debug\"",
+    "build": "bob build",
+    "prepack": "yarn specs && yarn build"
+  },
+  "keywords": [
+    "react-native",
+    "onnx",
+    "onnxruntime",
+    "sherpa-onnx",
+    "tts",
+    "kokoro",
+    "piper",
+    "speaker-verification",
+    "ekyc",
+    "nitro"
+  ],
+  "peerDependencies": {
+    "expo-file-system": ">=19.0.0",
+    "react": "*",
+    "react-native": ">=0.78.0",
+    "react-native-nitro-modules": ">=0.37.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "expo-file-system": "~57.0.7",
+    "nitrogen": "0.37.2",
+    "react": "19.2.3",
+    "react-native": "0.86.3",
+    "react-native-builder-bob": "^0.40.0",
+    "react-native-nitro-modules": "0.37.2",
+    "typescript": "~5.9.2",
+    "vitest": "^3.2.0"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+import type { HybridObject } from 'react-native-nitro-modules';
+
+// The one native module of the library. Everything runs on a single ONNX Runtime
+// (the copy that ships with sherpa-onnx), so general ONNX models, speaker embedding
+// and Piper TTS never pull in a second `libonnxruntime`.
+//
+// Every object also has Nitro's built-in `dispose()`, which frees its native memory
+// right away instead of waiting for garbage collection.
+
+export type TensorType =
+  | 'float32'
+  | 'float16'
+  | 'int64'
+  | 'int32'
+  | 'int8'
+  | 'uint8'
+  | 'bool';
+
+/** Static description of a model input or output. Dynamic dimensions are `-1`. */
+export interface TensorInfo {
+  name: string;
+  type: TensorType;
+  shape: number[];
+}
+
+/** A tensor passed to or returned from {@linkcode OnnxSession.run}. */
+export interface NamedTensor {
+  name: string;
+  type: TensorType;
+  shape: number[];
+  /** Raw little-endian element bytes, e.g. a `Float32Array`'s `.buffer`. */
+  data: ArrayBuffer;
+}
+
+export type ExecutionProvider = 'cpu' | 'xnnpack' | 'coreml' | 'nnapi';
+
+export interface SessionOptions {
+  /** Intra-op threads. Defaults to 4; values below 2 are raised to 2. */
+  threads?: number;
+  /**
+   * Providers to try in order. Unavailable ones are skipped, and the CPU provider
+   * is always the final fallback. Defaults to CPU only.
+   */
+  providers?: ExecutionProvider[];
+}
+
+export interface OnnxSession
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  readonly inputs: TensorInfo[];
+  readonly outputs: TensorInfo[];
+  /** Runs on a background thread. */
+  run(inputs: NamedTensor[]): Promise<NamedTensor[]>;
+  /** Runs on the calling thread (e.g. inside a frame processor worklet). */
+  runSync(inputs: NamedTensor[]): NamedTensor[];
+}
+
+export interface SpeakerEmbedder
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  readonly dim: number;
+  /** Mono float32 samples in [-1, 1]. Returns a float32 embedding buffer. */
+  embed(samples: ArrayBuffer, sampleRate: number): Promise<ArrayBuffer>;
+  /** Reads a PCM WAV file and embeds it. */
+  embedFile(wavPath: string): Promise<ArrayBuffer>;
+}
+
+export interface VitsTtsConfig {
+  /** Path to the `.onnx` model. */
+  model: string;
+  /** Path to `tokens.txt`. */
+  tokens: string;
+  /** Path to `espeak-ng-data/` (Piper voices need it). */
+  dataDir?: string;
+  /** Path to a lexicon file (non-Piper VITS voices). */
+  lexicon?: string;
+  threads?: number;
+}
+
+export interface GeneratedAudio {
+  /** Mono float32 samples in [-1, 1]. */
+  samples: ArrayBuffer;
+  sampleRate: number;
+}
+
+export interface OfflineTts
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  readonly sampleRate: number;
+  readonly numSpeakers: number;
+  generate(text: string, speakerId: number, speed: number): Promise<GeneratedAudio>;
+}
+
+export interface OnDeviceAI
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  /** Version of the linked ONNX Runtime, e.g. `1.27.0`. */
+  readonly onnxRuntimeVersion: string;
+  /** Execution providers compiled into this ONNX Runtime build. */
+  readonly availableProviders: ExecutionProvider[];
+  createSession(modelPath: string, options: SessionOptions): Promise<OnnxSession>;
+  createSpeakerEmbedder(modelPath: string, threads: number): Promise<SpeakerEmbedder>;
+  createVitsTts(config: VitsTtsConfig): Promise<OfflineTts>;
+}

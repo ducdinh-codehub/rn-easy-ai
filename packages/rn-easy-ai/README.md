@@ -1,0 +1,408 @@
+# rn-easy-ai
+
+**On-device AI for React Native.** Speak Vietnamese text out loud, recognize who is speaking,
+and run your own ONNX models, all on the phone. No server, no API key, works offline.
+
+- 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
+- 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
+- 📈 **Voice analysis**: pitch, tone, intonation and loudness
+- 🧠 **Run any ONNX model** with a few lines of code
+
+> **Status: early preview (0.1.0).** The API may still change. Kokoro voice files are not
+> hosted for download yet, so for now you add them to your app yourself (see
+> [Step 2](#2-add-a-voice)).
+
+---
+
+## Contents
+
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Quick start: your first spoken sentence](#quick-start-your-first-spoken-sentence)
+- [Text-to-speech](#text-to-speech)
+- [Speaker verification](#speaker-verification)
+- [Voice analysis](#voice-analysis)
+- [Run your own ONNX model](#run-your-own-onnx-model)
+- [Managing models](#managing-models)
+- [Troubleshooting](#troubleshooting)
+- [How it works](#how-it-works)
+- [License](#license)
+
+---
+
+## Requirements
+
+| | Minimum |
+|---|---|
+| React Native | 0.78 (New Architecture) |
+| iOS | 15.1 |
+| Android | API 24 (Android 7.0) |
+| Expo | Development build. **Expo Go does not work**, because this library contains native code |
+
+---
+
+## Installation
+
+### Expo projects
+
+```sh
+npx expo install rn-easy-ai react-native-nitro-modules expo-file-system
+npx expo prebuild
+```
+
+Then build and run the app:
+
+```sh
+npx expo run:ios
+npx expo run:android
+```
+
+### Bare React Native projects
+
+This library uses `expo-file-system`, so install Expo modules first:
+
+```sh
+npx install-expo-modules@latest
+npm install rn-easy-ai react-native-nitro-modules expo-file-system
+cd ios && pod install
+```
+
+### What happens on the first build
+
+The first `pod install` or Gradle build downloads the AI runtime (about 45 MB per platform)
+and caches it in `~/.cache/rn-easy-ai`. Later builds reuse the cache, so only the first one
+is slow.
+
+---
+
+## Quick start: your first spoken sentence
+
+This example makes the phone say "Xin chào Việt Nam" in the voice of **Mai Linh**.
+
+### 1. Install an audio player
+
+The library creates audio. To play it, use any player that accepts a WAV file, for example
+`expo-audio`:
+
+```sh
+npx expo install expo-audio expo-asset
+```
+
+### 2. Add a voice
+
+Each voice is a small `.f32` file (0.5 MB). Put it in your project, for example
+`assets/voices/mai_linh.f32`, and tell Metro to bundle `.f32` files:
+
+```js
+// metro.config.js
+const { getDefaultConfig } = require('expo/metro-config');
+
+const config = getDefaultConfig(__dirname);
+config.resolver.assetExts.push('f32');
+
+module.exports = config;
+```
+
+### 3. Speak
+
+```tsx
+import { Asset } from 'expo-asset';
+import { useAudioPlayer } from 'expo-audio';
+import { useState } from 'react';
+import { Button, View } from 'react-native';
+import { KokoroVietnamese, ModelManager, saveWav } from 'rn-easy-ai';
+
+async function installVoice() {
+  if (ModelManager.isDownloaded('kokoro-vi-voice-mai_linh')) return;
+  const [asset] = await Asset.loadAsync(require('./assets/voices/mai_linh.f32'));
+  ModelManager.install('kokoro-vi-voice-mai_linh', { 'voice.f32': asset.localUri! });
+}
+
+export default function App() {
+  const [wavUri, setWavUri] = useState<string | null>(null);
+  const player = useAudioPlayer(wavUri);
+
+  const speak = async () => {
+    await installVoice();
+
+    // Downloads the speech model (92 MB) the first time, then loads it from storage.
+    const tts = await KokoroVietnamese.load();
+    const audio = await tts.synthesize('Xin chào Việt Nam!', { voice: 'mai_linh' });
+    tts.dispose();
+
+    setWavUri(saveWav(audio)); // saves a .wav file and returns its URI
+    player.play();
+  };
+
+  return (
+    <View style={{ flex: 1, justifyContent: 'center' }}>
+      <Button title="Speak" onPress={speak} />
+    </View>
+  );
+}
+```
+
+That's it. Everything after the first model download works offline.
+
+---
+
+## Text-to-speech
+
+### Load the model
+
+```ts
+import { KokoroVietnamese } from 'rn-easy-ai';
+
+const tts = await KokoroVietnamese.load({
+  model: 'kokoro-vi-lite',
+  onProgress: (p) => console.log(`Downloading: ${Math.round(p.fraction * 100)}%`),
+});
+```
+
+| Model | Size | When to use |
+|---|---|---|
+| `kokoro-vi-lite` (default) | 92 MB | Most apps. Same voices, much smaller |
+| `kokoro-vi` | 326 MB | Best audio quality |
+
+Load the model once and reuse it. Call `tts.dispose()` when you no longer need it to free
+memory.
+
+### Turn text into speech
+
+```ts
+const audio = await tts.synthesize('Hôm nay là ngày 2/9/2025, nhiệt độ 30°C.', {
+  voice: 'mai_linh',
+});
+```
+
+`audio` is `{ samples: Float32Array, sampleRate: 24000 }`. Use `saveWav(audio)` to get a
+`file://` URI you can play.
+
+**Options**
+
+| Option | Description | Default |
+|---|---|---|
+| `voice` | Voice id (required, see the table below) | |
+| `speed` | Speaking speed. `1` is normal, `1.2` is faster | `1` |
+| `substitutions` | Words to replace before speaking, e.g. `[['TPHCM', 'thành phố Hồ Chí Minh']]` | none |
+| `sentenceGapMs` | Pause between sentences, in milliseconds | |
+| `onChunk` | Called with each sentence as soon as it is ready, so you can start playing before the whole text is done | |
+
+Numbers, dates, times, units, percentages and Roman numerals are read the Vietnamese way
+automatically. Long text is split into sentences for you.
+
+### Voices
+
+| Female | Male |
+|---|---|
+| `diem_trinh` (Diễm Trinh) | `hung_thinh` (Hưng Thịnh) |
+| `mai_linh` (Mai Linh) | `manh_dung` (Mạnh Dũng) |
+| `mai_loan` (Mai Loan) | `phat_tai` (Phát Tài) |
+| `my_yen` (Mỹ Yến) | `thanh_dat` (Thành Đạt) |
+| `ngoc_huyen` (Ngọc Huyền) | `tuan_ngoc` (Tuấn Ngọc) |
+| `thuc_trinh` (Thục Trinh) | `duc_an` (Đức An) |
+| | `duc_duy` (Đức Duy) |
+
+The full list is also available in code as `KokoroVietnamese.voices`.
+
+### Text tools (no model needed)
+
+```ts
+import { normalizeVietnameseNumbers, phonemizeVietnamese, chunkVietnamese } from 'rn-easy-ai/tts';
+
+normalizeVietnameseNumbers('ngày 2/9/2025, 30°C');
+// → 'ngày hai tháng chín năm hai nghìn không trăm hai mươi lăm, ba mươi độ xê'
+
+phonemizeVietnamese('Xin chào'); // → 'sˈin ʧˈaː↘w' (pronunciation symbols)
+chunkVietnamese(longText);       // pronunciation split into model-sized batches
+```
+
+Useful for showing users how a text will be read, or for feeding
+`tts.synthesizePhonemes(batch, voice)` yourself.
+
+### Piper voices
+
+You can also use [Piper](https://github.com/rhasspy/piper) voices in the sherpa-onnx format.
+Download and extract the voice folder yourself (automatic download is not built in yet):
+
+```ts
+import { PiperVoice } from 'rn-easy-ai/tts';
+
+// The folder contains <voice>.onnx, tokens.txt and espeak-ng-data/
+const piper = await PiperVoice.load({ dir: voiceFolderUri });
+const audio = await piper.synthesize('Xin chào', { speed: 1 });
+```
+
+---
+
+## Speaker verification
+
+Check whether a recording comes from a person who enrolled before. Typical uses: voice login
+and confirming identity during eKYC.
+
+```ts
+import { SpeakerVerifier } from 'rn-easy-ai/voice';
+
+const verifier = await SpeakerVerifier.load('speaker-campplus-en');
+
+// 1. Enroll: record the person 2 to 3 times, about 4 seconds each.
+const voiceprint = await verifier.enroll([wavUri1, wavUri2, wavUri3]);
+
+// 2. Later: verify a new recording against the saved voiceprint.
+const { isMatch, score } = await verifier.verify(newWavUri, voiceprint);
+```
+
+Recordings can be WAV file URIs or decoded audio (`{ samples, sampleRate }`).
+
+> ⚠️ **Set your own threshold before going live.** `score` runs from -1 to 1, and higher
+> means more likely the same person. The default threshold (`0.5`) is not calibrated yet and
+> is too loose: in our tests, two *different* voices scored about 0.7. Record real users,
+> look at the scores, and pick a value:
+>
+> ```ts
+> const verifier = await SpeakerVerifier.load('speaker-campplus-en', { threshold: 0.8 });
+> ```
+
+> 🔒 **A voiceprint is biometric data.** Store it in secure storage (iOS Keychain / Android
+> Keystore, e.g. with `expo-secure-store`), never in plain storage.
+
+**Available models**
+
+| Model | Size | Notes |
+|---|---|---|
+| `speaker-campplus-en` | 28 MB | Recommended. Fast and small |
+| `speaker-campplus-zh-en` | 26 MB | Trained on Chinese and English |
+| `speaker-eres2net-en` | 25 MB | |
+| `speaker-resnet34-en` | 25 MB | WeSpeaker baseline |
+| `speaker-titanet-small` | 38 MB | NVIDIA NeMo. Check its license first |
+
+---
+
+## Voice analysis
+
+Measure how a person speaks. No model download needed.
+
+```ts
+import { analyzeVoice, readWav } from 'rn-easy-ai/voice';
+
+const result = analyzeVoice(await readWav(wavUri));
+
+if (result) {
+  result.pitchHz;     // e.g. 210
+  result.tone;        // 'Deep' | 'Medium' | 'High'
+  result.intonation;  // how much the pitch moves
+  result.loudnessDb;  // average loudness (0 is the loudest possible)
+  result.contour;     // pitch over time, for drawing a graph
+}
+```
+
+`analyzeVoice` returns `null` when the clip contains no voice.
+
+---
+
+## Run your own ONNX model
+
+Use the same runtime for image classification, OCR, embeddings or any other ONNX model.
+
+```ts
+import { loadOnnxModel, tensor, asFloat32, output } from 'rn-easy-ai';
+
+const session = await loadOnnxModel(modelFileUri, { threads: 4, providers: ['cpu'] });
+
+const outputs = await session.run([
+  tensor('input', 'float32', imageData, [1, 3, 224, 224]),
+]);
+const scores = asFloat32(output(outputs, 'logits'));
+
+session.dispose();
+```
+
+- `run()` works on a background thread, so the UI stays smooth.
+- `runSync()` runs on the calling thread, for frame processors.
+- `providers` can include `'coreml'` (iOS), `'nnapi'` (Android), `'xnnpack'` and `'cpu'`.
+  Check which ones are available with `runtimeInfo().availableProviders`.
+- Supported tensor types: `float32`, `float16`, `int64`, `int32`, `int8`, `uint8`, `bool`.
+
+---
+
+## Managing models
+
+Models download automatically the first time you load them, then stay on the device.
+`ModelManager` lets you control that:
+
+```ts
+import { ModelManager } from 'rn-easy-ai';
+
+// Download ahead of time, e.g. on a settings screen, with a progress bar
+await ModelManager.ensure('kokoro-vi-lite', {
+  onProgress: (p) => setProgress(p.fraction),
+});
+
+ModelManager.isDownloaded('kokoro-vi-lite'); // true / false
+ModelManager.usedBytes();                    // storage used by all models
+ModelManager.delete('kokoro-vi-lite');       // free up space
+ModelManager.list();                         // every model, with size and license
+```
+
+**Host the models yourself** (your CDN, Cloudflare R2, S3, ...):
+
+```ts
+ModelManager.configure({
+  resolveUrl: (file, model) => `https://cdn.example.com/models/${model.id}/${file.name}`,
+});
+```
+
+**Use files already on the device** instead of downloading:
+
+```ts
+ModelManager.install('kokoro-vi-voice-mai_linh', { 'voice.f32': localFileUri });
+```
+
+---
+
+## Troubleshooting
+
+**"Native module not found" / the app crashes on start**
+You are probably using Expo Go. Build a development build with `npx expo run:ios` or
+`npx expo run:android`.
+
+**The first build takes a long time**
+It downloads the AI runtime once (about 45 MB). Later builds use the cache in
+`~/.cache/rn-easy-ai`.
+
+**The voice is missing / `kokoro-vi-voice-...` fails to download**
+Voice files are not hosted yet. Add them to your app as shown in
+[Step 2](#2-add-a-voice).
+
+**Speech is slow on the first call**
+The first call loads the model into memory. Load it once (for example when the screen
+opens), reuse it, and call `dispose()` when you leave.
+
+**Conflicts with other AI libraries**
+Don't add `onnxruntime-react-native` or another sherpa-onnx wrapper to the same app. Each one
+brings its own copy of ONNX Runtime, and the copies clash. This library already includes it.
+
+---
+
+## How it works
+
+```
+Your app        KokoroVietnamese   SpeakerVerifier   PiperVoice   loadOnnxModel
+                       │                  │               │             │
+Native (C++)      OnnxSession      SpeakerEmbedder    OfflineTts   OnnxSession
+                       │                  └── sherpa-onnx ─┘            │
+                       └──────────── ONNX Runtime 1.27.0 ──────────────┘
+```
+
+All features share **one ONNX Runtime**, so your app includes it only once. The native code
+is written once in C++ (with [Nitro Modules](https://nitro.margelo.com)) and runs on both iOS
+and Android.
+
+---
+
+## License
+
+MIT
+
+Bundled headers: ONNX Runtime (MIT) and sherpa-onnx (Apache-2.0). Each model has its own
+license, which you can see with `ModelManager.list()`.

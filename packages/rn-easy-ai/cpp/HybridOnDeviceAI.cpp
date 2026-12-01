@@ -1,0 +1,124 @@
+#include "HybridOnDeviceAI.hpp"
+#include "HybridOfflineTts.hpp"
+#include "HybridOnnxSession.hpp"
+#include "HybridSpeakerEmbedder.hpp"
+#include "OrtShared.hpp"
+
+#include <NitroModules/Promise.hpp>
+#include <algorithm>
+#include <cstring>
+#include <sherpa-onnx/c-api/c-api.h>
+#include <stdexcept>
+
+namespace margelo::nitro::ondeviceai {
+
+namespace {
+
+constexpr int kDefaultThreads = 4;
+// On iOS, ORT 1.27 running single-threaded returns all-NaN output for Kokoro Lite (8-bit),
+// while 2+ threads are correct. So sessions never get fewer than 2 threads.
+constexpr int kMinThreads = 2;
+
+/** Appends `provider` to `options`. Returns false if this ORT build doesn't have it. */
+bool tryAppendProvider(Ort::SessionOptions& options, ExecutionProvider provider, int threads) {
+  try {
+    switch (provider) {
+      case ExecutionProvider::CPU:
+        return true;
+      case ExecutionProvider::XNNPACK:
+        options.AppendExecutionProvider("XNNPACK", {{"intra_op_num_threads", std::to_string(threads)}});
+        // XNNPACK brings its own thread pool, so ORT's own pool can stay small (see kMinThreads).
+        options.SetIntraOpNumThreads(kMinThreads);
+        return true;
+      case ExecutionProvider::COREML:
+        options.AppendExecutionProvider("CoreML", {});
+        return true;
+      case ExecutionProvider::NNAPI:
+        options.AppendExecutionProvider("NNAPI", {});
+        return true;
+    }
+  } catch (const Ort::Exception&) {
+    // Not compiled into this ORT build: fall through to the next provider.
+  }
+  return false;
+}
+
+} // namespace
+
+std::string HybridOnDeviceAI::getOnnxRuntimeVersion() {
+  return Ort::GetVersionString();
+}
+
+std::vector<ExecutionProvider> HybridOnDeviceAI::getAvailableProviders() {
+  return availableProviders();
+}
+
+std::shared_ptr<Promise<std::shared_ptr<HybridOnnxSessionSpec>>>
+HybridOnDeviceAI::createSession(const std::string& modelPath, const SessionOptions& options) {
+  std::string path = toFsPath(modelPath);
+  int threads = std::clamp(static_cast<int>(options.threads.value_or(kDefaultThreads)), kMinThreads, 16);
+  std::vector<ExecutionProvider> providers = options.providers.value_or(std::vector<ExecutionProvider>{});
+
+  return Promise<std::shared_ptr<HybridOnnxSessionSpec>>::async(
+      [path, threads, providers]() -> std::shared_ptr<HybridOnnxSessionSpec> {
+        Ort::SessionOptions sessionOptions;
+        sessionOptions.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+        sessionOptions.SetIntraOpNumThreads(threads);
+        for (ExecutionProvider provider : providers) {
+          tryAppendProvider(sessionOptions, provider, threads);
+        }
+        auto session = std::make_unique<Ort::Session>(ortEnv(), path.c_str(), sessionOptions);
+        return std::make_shared<HybridOnnxSession>(std::move(session));
+      });
+}
+
+std::shared_ptr<Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>>
+HybridOnDeviceAI::createSpeakerEmbedder(const std::string& modelPath, double threads) {
+  std::string path = toFsPath(modelPath);
+  int numThreads = std::clamp(static_cast<int>(threads), 1, 8);
+
+  return Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>::async(
+      [path, numThreads]() -> std::shared_ptr<HybridSpeakerEmbedderSpec> {
+        SherpaOnnxSpeakerEmbeddingExtractorConfig config;
+        std::memset(&config, 0, sizeof(config));
+        config.model = path.c_str();
+        config.num_threads = numThreads;
+        config.provider = "cpu";
+
+        const SherpaOnnxSpeakerEmbeddingExtractor* extractor = SherpaOnnxCreateSpeakerEmbeddingExtractor(&config);
+        if (extractor == nullptr) throw std::runtime_error("Could not load speaker model: " + path);
+        return std::make_shared<HybridSpeakerEmbedder>(extractor);
+      });
+}
+
+std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>>
+HybridOnDeviceAI::createVitsTts(const VitsTtsConfig& config) {
+  std::string model = toFsPath(config.model);
+  std::string tokens = toFsPath(config.tokens);
+  std::string dataDir = config.dataDir ? toFsPath(*config.dataDir) : "";
+  std::string lexicon = config.lexicon ? toFsPath(*config.lexicon) : "";
+  int numThreads = std::clamp(static_cast<int>(config.threads.value_or(2)), 1, 8);
+
+  return Promise<std::shared_ptr<HybridOfflineTtsSpec>>::async(
+      [model, tokens, dataDir, lexicon, numThreads]() -> std::shared_ptr<HybridOfflineTtsSpec> {
+        SherpaOnnxOfflineTtsConfig ttsConfig;
+        std::memset(&ttsConfig, 0, sizeof(ttsConfig));
+        ttsConfig.model.vits.model = model.c_str();
+        ttsConfig.model.vits.tokens = tokens.c_str();
+        ttsConfig.model.vits.data_dir = dataDir.c_str();
+        ttsConfig.model.vits.lexicon = lexicon.c_str();
+        ttsConfig.model.vits.noise_scale = 0.667f;
+        ttsConfig.model.vits.noise_scale_w = 0.8f;
+        ttsConfig.model.vits.length_scale = 1.0f;
+        ttsConfig.model.num_threads = numThreads;
+        ttsConfig.model.provider = "cpu";
+        ttsConfig.max_num_sentences = 1;
+        ttsConfig.silence_scale = 0.2f;
+
+        const SherpaOnnxOfflineTts* tts = SherpaOnnxCreateOfflineTts(&ttsConfig);
+        if (tts == nullptr) throw std::runtime_error("Could not load TTS model: " + model);
+        return std::make_shared<HybridOfflineTts>(tts);
+      });
+}
+
+} // namespace margelo::nitro::ondeviceai

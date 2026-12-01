@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["ondeviceai"],
+  "ios": {
+    "iosModuleName": "OnDeviceAI"
+  },
+  "android": {
+    "androidNamespace": ["ondeviceai"],
+    "androidCxxLibName": "OnDeviceAI"
+  },
+  "autolinking": {
+    "OnDeviceAI": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridOnDeviceAI"
+      }
+    }
+  },
+  "ignorePaths": ["**/node_modules"]
+}

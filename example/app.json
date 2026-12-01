@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "OnDeviceAIExample",
+    "slug": "ondevice-ai-example",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.ducdinh.ondeviceai.example"
+    },
+    "android": {
+      "package": "com.ducdinh.ondeviceai.example"
+    },
+    "plugins": ["expo-audio", "expo-asset"]
+  }
+}
