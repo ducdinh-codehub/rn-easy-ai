@@ -1,3 +1,5 @@
+> 🚀 Starting a new React Native app? Try [create-dda-stack](https://www.npmjs.com/package/create-dda-stack): Expo, React Native CLI or a superapp (host + mini-apps) in one command: `npx create-dda-stack`.
+
 # rn-easy-ai
 
 **On-device AI for React Native.** Speak Vietnamese text out loud, recognize who is speaking,
