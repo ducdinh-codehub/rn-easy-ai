@@ -9,9 +9,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 🧠 **Run any ONNX model** with a few lines of code
 
-> **Status: early preview (0.1.1).** The API may still change. Kokoro voice files are not
-> hosted for download yet, so for now you add them to your app yourself (see
-> [Step 2](#2-add-a-voice)).
+> **Status: early preview (0.1.2).** The API may still change.
 
 ---
 
@@ -88,48 +86,25 @@ The library creates audio. To play it, use any player that accepts a WAV file, f
 `expo-audio`:
 
 ```sh
-npx expo install expo-audio expo-asset
+npx expo install expo-audio
 ```
 
-### 2. Add a voice
-
-Each voice is a small `.f32` file (0.5 MB). Put it in your project, for example
-`assets/voices/mai_linh.f32`, and tell Metro to bundle `.f32` files:
-
-```js
-// metro.config.js
-const { getDefaultConfig } = require('expo/metro-config');
-
-const config = getDefaultConfig(__dirname);
-config.resolver.assetExts.push('f32');
-
-module.exports = config;
-```
-
-### 3. Speak
+### 2. Speak
 
 ```tsx
-import { Asset } from 'expo-asset';
 import { useAudioPlayer } from 'expo-audio';
 import { useState } from 'react';
 import { Button, View } from 'react-native';
-import { KokoroVietnamese, ModelManager, saveWav } from 'rn-easy-ai';
-
-async function installVoice() {
-  if (ModelManager.isDownloaded('kokoro-vi-voice-mai_linh')) return;
-  const [asset] = await Asset.loadAsync(require('./assets/voices/mai_linh.f32'));
-  ModelManager.install('kokoro-vi-voice-mai_linh', { 'voice.f32': asset.localUri! });
-}
+import { KokoroVietnamese, saveWav } from 'rn-easy-ai';
 
 export default function App() {
   const [wavUri, setWavUri] = useState<string | null>(null);
   const player = useAudioPlayer(wavUri);
 
   const speak = async () => {
-    await installVoice();
-
     // Downloads the speech model (92 MB) the first time, then loads it from storage.
     const tts = await KokoroVietnamese.load();
+    // Downloads the Mai Linh voice (0.5 MB) the first time it is used.
     const audio = await tts.synthesize('Xin chào Việt Nam!', { voice: 'mai_linh' });
     tts.dispose();
 
@@ -145,7 +120,7 @@ export default function App() {
 }
 ```
 
-That's it. Everything after the first model download works offline.
+That's it. Everything after the first download of the model and voice works offline.
 
 ---
 
@@ -207,6 +182,9 @@ automatically. Long text is split into sentences for you.
 | | `duc_duy` (Đức Duy) |
 
 The full list is also available in code as `KokoroVietnamese.voices`.
+
+Each voice is a 0.5 MB file that downloads automatically the first time you use it. To
+download voices ahead of time, see [Managing models](#managing-models).
 
 ### Text tools (no model needed)
 
@@ -416,25 +394,23 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 |---|---|---|---|---|---|---|
 | Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 |
 | Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 |
-| TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Manual ¹ | Apache-2.0 |
+| TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 |
 | Speaker verification | `speaker-eres2net-en` | ERes2Net (3D-Speaker) | 25 MB | English | Auto | Apache-2.0 |
 | Speaker verification | `speaker-resnet34-en` | ResNet34 (WeSpeaker) | 25 MB | English | Auto | Apache-2.0 |
-| Speaker verification | `speaker-titanet-small` | TitaNet Small (NVIDIA NeMo) | 38 MB | English | Auto | CC-BY-4.0 ² |
-| OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ³ | Apache-2.0 |
-| Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ⁴ | Per voice |
+| Speaker verification | `speaker-titanet-small` | TitaNet Small (NVIDIA NeMo) | 38 MB | English | Auto | CC-BY-4.0 ¹ |
+| OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ² | Apache-2.0 |
+| Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ³ | Per voice |
 | Voice analysis | — | No model needed | 0 | Any | — | — |
 
 **Audio formats:** Kokoro outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
 sample rates are resampled for you.
 
-1. Voice files are not hosted yet. Bundle them and register them with
-   `ModelManager.install` (see [Step 2](#2-add-a-voice)).
-2. Check the CC-BY-4.0 attribution terms before shipping it in an app.
-3. Export it with `scripts/models/convert_easyocr_onnx.py` (see
+1. Check the CC-BY-4.0 attribution terms before shipping it in an app.
+2. Export it with `scripts/models/convert_easyocr_onnx.py` (see
    [Vietnamese OCR](#get-the-model)).
-4. Download and extract the voice folder yourself (see [Piper voices](#piper-voices)).
+3. Download and extract the voice folder yourself (see [Piper voices](#piper-voices)).
 
 ---
 
@@ -444,12 +420,17 @@ Models download automatically the first time you load them, then stay on the dev
 `ModelManager` lets you control that:
 
 ```ts
-import { ModelManager } from 'rn-easy-ai';
+import { KokoroVietnamese, ModelManager } from 'rn-easy-ai';
 
 // Download ahead of time, e.g. on a settings screen, with a progress bar
 await ModelManager.ensure('kokoro-vi-lite', {
   onProgress: (p) => setProgress(p.fraction),
 });
+
+// Download every Kokoro voice at once (13 × 0.5 MB)
+for (const voice of KokoroVietnamese.voices) {
+  await ModelManager.ensure(`kokoro-vi-voice-${voice.id}`);
+}
 
 ModelManager.isDownloaded('kokoro-vi-lite'); // true / false
 ModelManager.usedBytes();                    // storage used by all models
@@ -465,7 +446,8 @@ ModelManager.configure({
 });
 ```
 
-**Use files already on the device** instead of downloading:
+**Use files already on the device** instead of downloading, for example a voice bundled
+with your app so it works offline from the first launch:
 
 ```ts
 ModelManager.install('kokoro-vi-voice-mai_linh', { 'voice.f32': localFileUri });
@@ -483,9 +465,10 @@ You are probably using Expo Go. Build a development build with `npx expo run:ios
 It downloads the AI runtime once (about 45 MB). Later builds use the cache in
 `~/.cache/rn-easy-ai`.
 
-**The voice is missing / `kokoro-vi-voice-...` fails to download**
-Voice files are not hosted yet. Add them to your app as shown in
-[Step 2](#2-add-a-voice).
+**`kokoro-vi-voice-...` fails to download**
+Check the voice id against the [voice list](#voices) and that the device is online for the
+first use. To work without a network from the start, bundle the voice and register it with
+`ModelManager.install` (see [Managing models](#managing-models)).
 
 **Speech is slow on the first call**
 The first call loads the model into memory. Load it once (for example when the screen
