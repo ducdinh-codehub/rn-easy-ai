@@ -2,6 +2,7 @@ export type OnDeviceAIErrorCode =
   | 'model-not-found'
   | 'download-failed'
   | 'size-mismatch'
+  | 'checksum-mismatch'
   | 'not-downloaded'
   | 'invalid-audio'
   | 'input-too-long';
