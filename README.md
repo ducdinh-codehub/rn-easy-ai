@@ -9,8 +9,6 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 🧠 **Run any ONNX model** with a few lines of code
 
-> **Status: early preview (0.1.2).** The API may still change.
-
 ---
 
 ## Contents
