@@ -132,11 +132,7 @@ export const KOKORO_VI_VOICES: KokoroVoice[] = [
   { id: 'duc_duy', label: 'Đức Duy', gender: 'male' },
 ];
 
-/**
- * Voice style packs are not published anywhere yet. Upload the `.f32` files from the TTS
- * project, then point this at them, or map the URL with `ModelManager.configure`.
- */
-export const KOKORO_VI_VOICES_BASE_URL = 'https://models.example.com/kokoro-vi/voices';
+export const KOKORO_VI_VOICES_BASE_URL = `${KOKORO_VI}/voices-v1`;
 
 const kokoroVoiceModels: ModelSpec[] = KOKORO_VI_VOICES.map((voice) => ({
   id: `kokoro-vi-voice-${voice.id}`,
