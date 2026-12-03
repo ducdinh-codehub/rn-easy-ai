@@ -25,8 +25,50 @@ const registry = new Map<string, ModelSpec>(BUILT_IN_MODELS.map((m) => [m.id, m]
 const inFlight = new Map<string, Promise<string>>();
 let config: ModelManagerConfig = {};
 
+// Models live in the cache folder: iOS and Android never back it up, so 100+ MB models
+// don't end up in the user's iCloud or Google backup. The OS may clear it when storage
+// is nearly full; `ensure` then downloads the model again.
 function root(): Directory {
-  return new Directory(Paths.document, 'ondevice-ai', 'models');
+  migrateFromDocuments();
+  return new Directory(Paths.cache, 'ondevice-ai', 'models');
+}
+
+// expo-file-system 57 made move() and copy() async and added sync variants. Older
+// versions only have the synchronous move() and copy().
+type Relocatable = File | Directory;
+function moveNow(from: Relocatable, to: Relocatable): void {
+  if (typeof from.moveSync === 'function') from.moveSync(to);
+  else (from as { move(to: Relocatable): void }).move(to);
+}
+function copyNow(from: File, to: File): void {
+  if (typeof from.copySync === 'function') from.copySync(to);
+  else (from as { copy(to: File): void }).copy(to);
+}
+
+let migrated = false;
+
+// Versions up to 0.1.2 stored models in the documents folder, which is backed up.
+// Move them once instead of downloading them again.
+function migrateFromDocuments(): void {
+  if (migrated) return;
+  migrated = true;
+  try {
+    const legacy = new Directory(Paths.document, 'ondevice-ai', 'models');
+    if (!legacy.exists) return;
+    for (const entry of legacy.list()) {
+      if (!(entry instanceof Directory)) continue;
+      const dir = new Directory(Paths.cache, 'ondevice-ai', 'models', entry.name);
+      dir.create({ intermediates: true, idempotent: true });
+      for (const file of entry.list()) {
+        if (!(file instanceof File) || file.name.endsWith('.part')) continue;
+        const target = new File(dir, file.name);
+        if (!target.exists) moveNow(file, target);
+      }
+    }
+    new Directory(Paths.document, 'ondevice-ai').delete();
+  } catch {
+    // Not worth failing over: anything left behind is downloaded again when needed.
+  }
 }
 
 function modelDir(id: string): Directory {
@@ -62,7 +104,7 @@ async function downloadFile(
     throw new OnDeviceAIError('download-failed', `Download failed: ${url} (${reason})`);
   }
   if (target.exists) target.delete();
-  partial.move(target);
+  moveNow(partial, target);
 }
 
 export const ModelManager = {
@@ -140,6 +182,14 @@ export const ModelManager = {
             `${model.id}/${file.name} is ${target.size} bytes, expected ${file.bytes}. Deleted it, try again.`,
           );
         }
+        // Catches a corrupted download, or a file on the server that was replaced.
+        if (file.md5 != null && target.md5 !== file.md5) {
+          target.delete();
+          throw new OnDeviceAIError(
+            'checksum-mismatch',
+            `${model.id}/${file.name} does not match its expected checksum. Deleted it, try again.`,
+          );
+        }
         finished += target.size;
       }
       return this.path(id);
@@ -162,7 +212,7 @@ export const ModelManager = {
       if (!source) throw new OnDeviceAIError('not-downloaded', `Missing "${file.name}" for model "${id}".`);
       const target = new File(dir, file.name);
       if (target.exists) target.delete();
-      new File(source).copy(target);
+      copyNow(new File(source), target);
     }
     return this.path(id);
   },

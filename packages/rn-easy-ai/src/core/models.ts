@@ -12,6 +12,8 @@ export interface ModelFile {
   url: string;
   /** Expected size, checked after download when present. */
   bytes?: number;
+  /** Expected MD5 hash (hex), checked after download when present. */
+  md5?: string;
 }
 
 export interface ModelSpec {
@@ -29,7 +31,9 @@ const SHERPA_SPEAKER =
   'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models';
 
 // Speaker verification. Each model scores on its own scale, so each has its own
-// default threshold. All are 0.5 for now: calibrate them before relying on `isMatch`.
+// default threshold. All are 0.8 for now: different speakers scored about 0.7 in our
+// tests, so a lower default would accept the wrong person. Calibrate before relying
+// on `isMatch`.
 const speakerModels: (ModelSpec & { threshold: number })[] = [
   {
     id: 'speaker-campplus-en',
@@ -38,8 +42,15 @@ const speakerModels: (ModelSpec & { threshold: number })[] = [
     description: 'English, VoxCeleb. Fast and small.',
     license: 'Apache-2.0',
     sizeMb: 28,
-    threshold: 0.5,
-    files: [{ name: 'model.onnx', url: `${SHERPA_SPEAKER}/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx` }],
+    threshold: 0.8,
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${SHERPA_SPEAKER}/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx`,
+        bytes: 29596979,
+        md5: '906b37ae1af35bdc98684245098ba50c',
+      },
+    ],
   },
   {
     id: 'speaker-campplus-zh-en',
@@ -48,9 +59,14 @@ const speakerModels: (ModelSpec & { threshold: number })[] = [
     description: 'Chinese + English, multilingual training.',
     license: 'Apache-2.0',
     sizeMb: 26,
-    threshold: 0.5,
+    threshold: 0.8,
     files: [
-      { name: 'model.onnx', url: `${SHERPA_SPEAKER}/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` },
+      {
+        name: 'model.onnx',
+        url: `${SHERPA_SPEAKER}/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`,
+        bytes: 28281165,
+        md5: '002859eb1eeff2931e639223f27ce5d1',
+      },
     ],
   },
   {
@@ -60,8 +76,15 @@ const speakerModels: (ModelSpec & { threshold: number })[] = [
     description: 'English, VoxCeleb. Multi-scale features.',
     license: 'Apache-2.0',
     sizeMb: 25,
-    threshold: 0.5,
-    files: [{ name: 'model.onnx', url: `${SHERPA_SPEAKER}/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx` }],
+    threshold: 0.8,
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${SHERPA_SPEAKER}/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx`,
+        bytes: 26485264,
+        md5: '7d859beea13e82a78d8cbb755e8ab894',
+      },
+    ],
   },
   {
     id: 'speaker-resnet34-en',
@@ -70,8 +93,15 @@ const speakerModels: (ModelSpec & { threshold: number })[] = [
     description: 'English, VoxCeleb. Classic baseline.',
     license: 'Apache-2.0',
     sizeMb: 25,
-    threshold: 0.5,
-    files: [{ name: 'model.onnx', url: `${SHERPA_SPEAKER}/wespeaker_en_voxceleb_resnet34.onnx` }],
+    threshold: 0.8,
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${SHERPA_SPEAKER}/wespeaker_en_voxceleb_resnet34.onnx`,
+        bytes: 26534365,
+        md5: '60cbdb97c0179adc49c695ba4ebd9341',
+      },
+    ],
   },
   {
     id: 'speaker-titanet-small',
@@ -80,8 +110,15 @@ const speakerModels: (ModelSpec & { threshold: number })[] = [
     description: 'English, NVIDIA NeMo.',
     license: 'CC-BY-4.0 (verify before redistributing)',
     sizeMb: 38,
-    threshold: 0.5,
-    files: [{ name: 'model.onnx', url: `${SHERPA_SPEAKER}/nemo_en_titanet_small.onnx` }],
+    threshold: 0.8,
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${SHERPA_SPEAKER}/nemo_en_titanet_small.onnx`,
+        bytes: 40257283,
+        md5: '1c6458886b81bf694ebbfaf5d724a7f0',
+      },
+    ],
   },
 ];
 
@@ -95,7 +132,14 @@ const kokoroModels: ModelSpec[] = [
     description: 'Full precision (FP32). Best quality.',
     license: 'Apache-2.0',
     sizeMb: 326,
-    files: [{ name: 'model.onnx', url: `${KOKORO_VI}/v1/kokoro_vi.onnx` }],
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${KOKORO_VI}/v1/kokoro_vi.onnx`,
+        bytes: 325731953,
+        md5: 'de4cb03500c82c1c67b6b7c4d0cff650',
+      },
+    ],
   },
   {
     id: 'kokoro-vi-lite',
@@ -104,7 +148,14 @@ const kokoroModels: ModelSpec[] = [
     description: '8-bit weights. About 3.5x smaller, same voices.',
     license: 'Apache-2.0',
     sizeMb: 92,
-    files: [{ name: 'model.onnx', url: `${KOKORO_VI}/v2-lite/kokoro_vi_q8.onnx` }],
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${KOKORO_VI}/v2-lite/kokoro_vi_q8.onnx`,
+        bytes: 91779346,
+        md5: '261def0aa88f076e58737461b3f223b3',
+      },
+    ],
   },
 ];
 
@@ -134,6 +185,23 @@ export const KOKORO_VI_VOICES: KokoroVoice[] = [
 
 export const KOKORO_VI_VOICES_BASE_URL = `${KOKORO_VI}/voices-v1`;
 
+// MD5 of each voice file in the voices-v1 release, checked after download.
+const VOICE_MD5: Record<string, string> = {
+  diem_trinh: 'c79613b605a5500c7f72daa79346ba03',
+  duc_an: '19945b19ac7e71bce636cffb7424deb0',
+  duc_duy: '7ccab75440149153709440b14152cf91',
+  hung_thinh: '5783520cfa1bef7791a299dc09ed6ef1',
+  mai_linh: '1e1f97011eb8a81e3fb9ed2e717bd1cb',
+  mai_loan: '280bd7d3cf94be3a0a383d5e363b79dc',
+  manh_dung: '25adb857e86508e1c8b07737d7d8376d',
+  my_yen: 'bc4c014ad7899132c98e9c18333f846f',
+  ngoc_huyen: '9522ef626d6c6b1870f76e55a55a9358',
+  phat_tai: 'ddf67496b590e9fe0691d69a9426a2ec',
+  thanh_dat: 'd6ff142387a3908c414bb5a9839266d1',
+  thuc_trinh: 'ab5bbd22ab827a4d8767916e765b1864',
+  tuan_ngoc: 'e0fe01fc366f3cb3ba534241dfcc9e8c',
+};
+
 const kokoroVoiceModels: ModelSpec[] = KOKORO_VI_VOICES.map((voice) => ({
   id: `kokoro-vi-voice-${voice.id}`,
   task: 'tts-voice',
@@ -141,7 +209,14 @@ const kokoroVoiceModels: ModelSpec[] = KOKORO_VI_VOICES.map((voice) => ({
   description: `Kokoro Vietnamese voice (${voice.gender})`,
   license: 'Apache-2.0',
   sizeMb: 0.5,
-  files: [{ name: 'voice.f32', url: `${KOKORO_VI_VOICES_BASE_URL}/${voice.id}.f32`, bytes: 522240 }],
+  files: [
+    {
+      name: 'voice.f32',
+      url: `${KOKORO_VI_VOICES_BASE_URL}/${voice.id}.f32`,
+      bytes: 522240,
+      md5: VOICE_MD5[voice.id],
+    },
+  ],
 }));
 
 export const SPEAKER_MODELS = speakerModels;

@@ -236,12 +236,12 @@ const { isMatch, score } = await verifier.verify(newWavUri, voiceprint);
 Recordings can be WAV file URIs or decoded audio (`{ samples, sampleRate }`).
 
 > ⚠️ **Set your own threshold before going live.** `score` runs from -1 to 1, and higher
-> means more likely the same person. The default threshold (`0.5`) is not calibrated yet and
-> is too loose: in our tests, two *different* voices scored about 0.7. Record real users,
-> look at the scores, and pick a value:
+> means more likely the same person. The default threshold is `0.8`, because two *different*
+> voices scored about 0.7 in our tests. It is not calibrated yet: it may still reject some
+> real users, or accept someone else. Record real users, look at the scores, and pick a value:
 >
 > ```ts
-> const verifier = await SpeakerVerifier.load('speaker-campplus-en', { threshold: 0.8 });
+> const verifier = await SpeakerVerifier.load('speaker-campplus-en', { threshold: 0.85 });
 > ```
 
 > 🔒 **A voiceprint is biometric data.** Store it in secure storage (iOS Keychain / Android
@@ -417,7 +417,15 @@ sample rates are resampled for you.
 ## Managing models
 
 Models download automatically the first time you load them, then stay on the device.
-`ModelManager` lets you control that:
+Every download is checked against its expected size and checksum, so a broken or replaced
+file is never used.
+
+Models are stored in the app's cache folder, so they are not included in the user's
+iCloud or Google backup. If the phone runs very low on storage, the system may clear that
+folder; the model is then downloaded again the next time it is needed. Models saved by
+version 0.1.2 or earlier are moved there automatically.
+
+`ModelManager` lets you control downloads:
 
 ```ts
 import { KokoroVietnamese, ModelManager } from 'rn-easy-ai';
@@ -438,7 +446,8 @@ ModelManager.delete('kokoro-vi-lite');       // free up space
 ModelManager.list();                         // every model, with size and license
 ```
 
-**Host the models yourself** (your CDN, Cloudflare R2, S3, ...):
+**Host the models yourself** (your CDN, Cloudflare R2, S3, ...). Upload the files
+unchanged: each download is still checked against the original file's checksum.
 
 ```ts
 ModelManager.configure({

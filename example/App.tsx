@@ -14,7 +14,8 @@ import {
   type SpeechAudio,
 } from 'rn-easy-ai';
 
-// Voices aren't hosted yet, so the demo bundles two and installs them locally.
+// The demo bundles two voices so they work offline from the first launch. Other voices
+// download automatically when first used.
 const BUNDLED_VOICES = {
   mai_linh: require('./assets/voices/mai_linh.f32'),
   duc_an: require('./assets/voices/duc_an.f32'),
