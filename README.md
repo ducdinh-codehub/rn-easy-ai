@@ -9,6 +9,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
+- 💬 **Local LLM chat**: a small Vietnamese-capable model (Qwen2.5) that runs offline on the phone
 - 🧠 **Run any ONNX model** with a few lines of code
 
 ---
