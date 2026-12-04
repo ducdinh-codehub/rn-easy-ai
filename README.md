@@ -514,14 +514,16 @@ file is never used.
 Models are stored in the app's cache folder, so they are not included in the user's
 iCloud or Google backup. If the phone runs very low on storage, the system may clear that
 folder; the model is then downloaded again the next time it is needed. Models saved by
-version 0.1.2 or earlier are moved there automatically.
+version 0.1.2 or earlier are moved there automatically. LLMs are the exception: they are
+stored in a folder the system never clears (also excluded from backups), so they keep
+working offline.
 
 `ModelManager` lets you control downloads:
 
 ```ts
 import { KokoroVietnamese, ModelManager } from 'rn-easy-ai';
 
-// Download ahead of time, e.g. on a settings screen, with a progress bar
+// Download ahead of time, e.g. on a settings screen (see the hook below for a progress bar)
 await ModelManager.ensure('kokoro-vi-lite', {
   onProgress: (p) => setProgress(p.fraction),
 });
@@ -536,6 +538,63 @@ ModelManager.usedBytes();                    // storage used by all models
 ModelManager.delete('kokoro-vi-lite');       // free up space
 ModelManager.list();                         // every model, with size and license
 ```
+
+### Showing download progress
+
+Models range from 0.5 MB to 1.1 GB, so show progress for anything large. The library has no
+UI of its own: `useModelDownload` gives you the state, and you draw the progress bar in your
+app's style.
+
+```tsx
+import { Button, Text, View } from 'react-native';
+import { useModelDownload } from 'rn-easy-ai';
+
+function ModelDownloader({ id }: { id: string }) {
+  const { status, progress, error, sizeMb, start } = useModelDownload(id);
+
+  if (status === 'done') return <Text>Ready to use offline</Text>;
+  if (status === 'idle') return <Button title={`Download (${sizeMb} MB)`} onPress={start} />;
+  if (status === 'error') return <Button title={`Retry: ${error?.message}`} onPress={start} />;
+
+  // Downloading. `fraction` is -1 when the server doesn't report a size: show a spinner then.
+  const fraction = progress?.fraction ?? -1;
+  return (
+    <View>
+      <View style={{ height: 6, backgroundColor: '#e5e5e5', borderRadius: 3 }}>
+        <View
+          style={{
+            height: 6,
+            width: `${Math.max(0, fraction) * 100}%`,
+            backgroundColor: '#2563eb',
+            borderRadius: 3,
+          }}
+        />
+      </View>
+      <Text>
+        {fraction >= 0
+          ? `${Math.round(fraction * 100)}% of ${sizeMb} MB`
+          : `${Math.round((progress?.written ?? 0) / 1048576)} MB downloaded`}
+      </Text>
+    </View>
+  );
+}
+```
+
+| Field | Description |
+|---|---|
+| `status` | `idle` (not on the device), `downloading`, `done` or `error` |
+| `progress` | `{ written, total, fraction }` while downloading, otherwise `null`. Updates at most once per percent |
+| `error` | The `OnDeviceAIError` when `status` is `error`, e.g. `download-failed` or `insufficient-storage` |
+| `sizeMb` | Download size, to show before the user starts. Ask before large downloads such as the LLMs |
+| `start()` | Starts the download, or joins one already running. Resolves with the model's path, or `null` on failure |
+
+Tips:
+
+- Downloads keep going if the user leaves the screen. Opening the screen again and calling
+  `start()` joins the running download instead of starting a new one.
+- Suggest Wi-Fi before downloading the LLMs (491 MB and 1.1 GB).
+- Without the hook (for example outside React), pass `onProgress` to `ModelManager.ensure`
+  or to any `load()` call, as shown above.
 
 **Host the models yourself** (your CDN, Cloudflare R2, S3, ...). Upload the files
 unchanged: each download is still checked against the original file's checksum.
