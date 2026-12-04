@@ -10,6 +10,8 @@ public:
 
   std::string getOnnxRuntimeVersion() override;
   std::vector<ExecutionProvider> getAvailableProviders() override;
+  MemoryInfo memoryInfo() override;
+  bool excludeFromBackup(const std::string& path) override;
 
   std::shared_ptr<Promise<std::shared_ptr<HybridOnnxSessionSpec>>>
   createSession(const std::string& modelPath, const SessionOptions& options) override;

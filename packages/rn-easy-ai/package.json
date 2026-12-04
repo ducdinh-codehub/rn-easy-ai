@@ -1,7 +1,7 @@
 {
   "name": "rn-easy-ai",
   "version": "0.1.3",
-  "description": "On-device AI for React Native: Vietnamese text-to-speech, speaker verification, Vietnamese OCR and ONNX inference. Offline, private, one shared ONNX Runtime.",
+  "description": "On-device AI for React Native: Vietnamese text-to-speech, speaker verification, Vietnamese OCR, a local LLM and ONNX inference. Offline, private, one shared ONNX Runtime.",
   "license": "MIT",
   "author": "Duc Dinh <dinhduc4work@gmail.com>",
   "repository": {
@@ -32,6 +32,11 @@
       "source": "./src/voice/index.ts",
       "types": "./lib/typescript/voice/index.d.ts",
       "default": "./lib/module/voice/index.js"
+    },
+    "./llm": {
+      "source": "./src/llm/index.ts",
+      "types": "./lib/typescript/llm/index.d.ts",
+      "default": "./lib/module/llm/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -88,6 +93,10 @@
     "ocr",
     "vietnamese-ocr",
     "easyocr",
+    "llm",
+    "local-llm",
+    "llama.cpp",
+    "qwen",
     "ekyc",
     "cccd",
     "onnx",
@@ -97,13 +106,20 @@
   ],
   "peerDependencies": {
     "expo-file-system": ">=19.0.0",
+    "llama.rn": ">=0.12.9",
     "react": "*",
     "react-native": ">=0.78.0",
     "react-native-nitro-modules": ">=0.37.0"
   },
+  "peerDependenciesMeta": {
+    "llama.rn": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "expo-file-system": "~57.0.7",
+    "llama.rn": "0.12.9",
     "nitrogen": "0.37.2",
     "react": "19.2.3",
     "react-native": "0.86.3",

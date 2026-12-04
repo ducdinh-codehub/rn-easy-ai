@@ -5,7 +5,11 @@ export type OnDeviceAIErrorCode =
   | 'checksum-mismatch'
   | 'not-downloaded'
   | 'invalid-audio'
-  | 'input-too-long';
+  | 'input-too-long'
+  | 'insufficient-storage'
+  | 'insufficient-memory'
+  | 'llm-busy'
+  | 'llm-failed';
 
 export class OnDeviceAIError extends Error {
   readonly code: OnDeviceAIErrorCode;

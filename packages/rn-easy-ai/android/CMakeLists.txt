@@ -16,6 +16,7 @@ set_target_properties(sherpa-onnx-c-api PROPERTIES IMPORTED_LOCATION ${PREBUILT_
 add_library(${PACKAGE_NAME} SHARED
         src/main/cpp/cpp-adapter.cpp
         ../cpp/OrtShared.cpp
+        ../cpp/DeviceInfo.cpp
         ../cpp/HybridOnDeviceAI.cpp
         ../cpp/HybridOnnxSession.cpp
         ../cpp/HybridSpeakerEmbedder.cpp

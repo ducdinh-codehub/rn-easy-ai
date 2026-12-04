@@ -88,12 +88,25 @@ export interface OfflineTts
   generate(text: string, speakerId: number, speed: number): Promise<GeneratedAudio>;
 }
 
+export interface MemoryInfo {
+  /** Physical RAM of the device, in bytes. */
+  totalBytes: number;
+  /**
+   * Memory this app can still use before the OS kills it, in bytes. iOS reports the
+   * app's own limit; Android reports the system-wide `MemAvailable`.
+   */
+  availableBytes: number;
+}
+
 export interface OnDeviceAI
   extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
   /** Version of the linked ONNX Runtime, e.g. `1.27.0`. */
   readonly onnxRuntimeVersion: string;
   /** Execution providers compiled into this ONNX Runtime build. */
   readonly availableProviders: ExecutionProvider[];
+  memoryInfo(): MemoryInfo;
+  /** Marks a file or folder as excluded from iCloud backup. No-op on Android. */
+  excludeFromBackup(path: string): boolean;
   createSession(modelPath: string, options: SessionOptions): Promise<OnnxSession>;
   createSpeakerEmbedder(modelPath: string, threads: number): Promise<SpeakerEmbedder>;
   createVitsTts(config: VitsTtsConfig): Promise<OfflineTts>;

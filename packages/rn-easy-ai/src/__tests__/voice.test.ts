@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-file-system', () => ({ File: class {}, Directory: class {}, Paths: {} }));
+vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 vi.mock('react-native-nitro-modules', () => ({ NitroModules: { createHybridObject: vi.fn() } }));
 
 const { decodeWav, encodeWav } = await import('../core/wav');
