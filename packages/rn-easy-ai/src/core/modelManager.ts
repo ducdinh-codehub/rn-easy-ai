@@ -1,5 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 
+import { native } from '../native';
 import { OnDeviceAIError } from './errors';
 import { BUILT_IN_MODELS, type ModelFile, type ModelSpec } from './models';
 
@@ -25,12 +27,27 @@ const registry = new Map<string, ModelSpec>(BUILT_IN_MODELS.map((m) => [m.id, m]
 const inFlight = new Map<string, Promise<string>>();
 let config: ModelManagerConfig = {};
 
-// Models live in the cache folder: iOS and Android never back it up, so 100+ MB models
-// don't end up in the user's iCloud or Google backup. The OS may clear it when storage
-// is nearly full; `ensure` then downloads the model again.
+// Models live in the cache folder by default: iOS and Android never back it up, so 100+ MB
+// models don't end up in the user's iCloud or Google backup. The OS may clear it when
+// storage is nearly full; `ensure` then downloads the model again.
 function root(): Directory {
   migrateFromDocuments();
   return new Directory(Paths.cache, 'ondevice-ai', 'models');
+}
+
+// Models with `storage: 'persistent'` (LLMs) must keep working offline, so they go where
+// the OS never deletes files: Application Support (flagged as excluded from iCloud backup)
+// on iOS, and `no_backup` (never backed up by Android) on Android.
+let persistentExcluded = false;
+function persistentRoot(): Directory {
+  const appData = Paths.document.parentDirectory;
+  if (Platform.OS === 'android') return new Directory(appData, 'no_backup', 'ondevice-ai', 'models');
+  const dir = new Directory(appData, 'Library', 'Application Support', 'ondevice-ai', 'models');
+  if (!persistentExcluded) {
+    dir.create({ intermediates: true, idempotent: true });
+    persistentExcluded = native().excludeFromBackup(dir.uri);
+  }
+  return dir;
 }
 
 // expo-file-system 57 made move() and copy() async and added sync variants. Older
@@ -72,7 +89,25 @@ function migrateFromDocuments(): void {
 }
 
 function modelDir(id: string): Directory {
-  return new Directory(root(), id);
+  return new Directory(spec(id).storage === 'persistent' ? persistentRoot() : root(), id);
+}
+
+// Space kept free after a download, so the app and OS still have room to work.
+const DISK_MARGIN_BYTES = 200 * 1024 * 1024;
+
+function checkDiskSpace(model: ModelSpec, dir: Directory): void {
+  const needed = model.files
+    .filter((f) => !new File(dir, f.name).exists)
+    .reduce((sum, f) => sum + (f.bytes ?? 0), 0);
+  if (needed === 0) return;
+  const available = Paths.availableDiskSpace;
+  if (available < needed + DISK_MARGIN_BYTES) {
+    const mb = (bytes: number) => Math.ceil(bytes / 1024 / 1024);
+    throw new OnDeviceAIError(
+      'insufficient-storage',
+      `${model.id} needs ${mb(needed + DISK_MARGIN_BYTES)} MB free, only ${mb(available)} MB available.`,
+    );
+  }
 }
 
 function spec(id: string): ModelSpec {
@@ -157,6 +192,7 @@ export const ModelManager = {
     const job = (async () => {
       const dir = modelDir(id);
       dir.create({ intermediates: true, idempotent: true });
+      checkDiskSpace(model, dir);
 
       const knownTotal = model.files.every((f) => f.bytes != null)
         ? model.files.reduce((sum, f) => sum + (f.bytes ?? 0), 0)
@@ -225,7 +261,6 @@ export const ModelManager = {
 
   /** Total bytes used by downloaded models. */
   usedBytes(): number {
-    const dir = root();
-    return dir.exists ? dir.size ?? 0 : 0;
+    return [root(), persistentRoot()].reduce((sum, dir) => sum + (dir.exists ? dir.size ?? 0 : 0), 0);
   },
 };

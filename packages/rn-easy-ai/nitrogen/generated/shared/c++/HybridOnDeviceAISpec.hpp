@@ -15,6 +15,8 @@
 
 // Forward declaration of `ExecutionProvider` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { enum class ExecutionProvider; }
+// Forward declaration of `MemoryInfo` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct MemoryInfo; }
 // Forward declaration of `HybridOnnxSessionSpec` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { class HybridOnnxSessionSpec; }
 // Forward declaration of `SessionOptions` to properly resolve imports.
@@ -29,6 +31,7 @@ namespace margelo::nitro::ondeviceai { struct VitsTtsConfig; }
 #include <string>
 #include "ExecutionProvider.hpp"
 #include <vector>
+#include "MemoryInfo.hpp"
 #include <memory>
 #include "HybridOnnxSessionSpec.hpp"
 #include <NitroModules/Promise.hpp>
@@ -69,6 +72,8 @@ namespace margelo::nitro::ondeviceai {
 
     public:
       // Methods
+      virtual MemoryInfo memoryInfo() = 0;
+      virtual bool excludeFromBackup(const std::string& path) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOnnxSessionSpec>>> createSession(const std::string& modelPath, const SessionOptions& options) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>> createSpeakerEmbedder(const std::string& modelPath, double threads) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createVitsTts(const VitsTtsConfig& config) = 0;

@@ -12,6 +12,10 @@
     "android": {
       "package": "com.ducdinh.ondeviceai.example"
     },
-    "plugins": ["expo-audio", "expo-asset"]
+    "plugins": [
+      "expo-audio",
+      "expo-asset",
+      "llama.rn"
+    ]
   }
 }

@@ -4,7 +4,7 @@
 // Cloudflare R2, your own CDN), call `ModelManager.configure({ resolveUrl })` once at
 // startup instead of editing this file.
 
-export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice';
+export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm';
 
 export interface ModelFile {
   /** File name on the device, inside the model's folder. */
@@ -25,6 +25,12 @@ export interface ModelSpec {
   /** Approximate download size, for showing to users before they download. */
   sizeMb: number;
   files: ModelFile[];
+  /**
+   * `cache` (default) may be cleared by the OS when storage is low, and the model is then
+   * downloaded again. `persistent` is never cleared, so the model keeps working offline.
+   * Both are excluded from iCloud and Google backups.
+   */
+  storage?: 'cache' | 'persistent';
 }
 
 const SHERPA_SPEAKER =
@@ -219,6 +225,63 @@ const kokoroVoiceModels: ModelSpec[] = KOKORO_VI_VOICES.map((voice) => ({
   ],
 }));
 
-export const SPEAKER_MODELS = speakerModels;
+export interface LlmModelSpec extends ModelSpec {
+  /** Memory the model needs once loaded (weights, KV cache for 2048 tokens, buffers). */
+  ramMb: number;
+  /** Smallest device RAM this model is recommended for. */
+  minDeviceRamGb: number;
+}
 
-export const BUILT_IN_MODELS: ModelSpec[] = [...speakerModels, ...kokoroModels, ...kokoroVoiceModels];
+// Official Qwen GGUF builds, pinned to a commit so the files can never change under us.
+const QWEN = 'https://huggingface.co/Qwen';
+
+const llmModels: LlmModelSpec[] = [
+  {
+    id: 'qwen2.5-0.5b',
+    task: 'llm',
+    name: 'Qwen2.5 0.5B Instruct',
+    description: 'Lite. Short answers, classification, extraction. Runs on most phones.',
+    license: 'Apache-2.0',
+    sizeMb: 491,
+    ramMb: 900,
+    minDeviceRamGb: 3,
+    storage: 'persistent',
+    files: [
+      {
+        name: 'model.gguf',
+        url: `${QWEN}/Qwen2.5-0.5B-Instruct-GGUF/resolve/9217f5db79a29953eb74d5343926648285ec7e67/qwen2.5-0.5b-instruct-q4_k_m.gguf`,
+        bytes: 491400032,
+        md5: 'a24e22d4ea0d9a6b3efd57936ecb127b',
+      },
+    ],
+  },
+  {
+    id: 'qwen2.5-1.5b',
+    task: 'llm',
+    name: 'Qwen2.5 1.5B Instruct',
+    description: 'Standard. Better Vietnamese for chat, summaries and rewriting.',
+    license: 'Apache-2.0',
+    sizeMb: 1117,
+    ramMb: 1800,
+    minDeviceRamGb: 6,
+    storage: 'persistent',
+    files: [
+      {
+        name: 'model.gguf',
+        url: `${QWEN}/Qwen2.5-1.5B-Instruct-GGUF/resolve/91cad51170dc346986eccefdc2dd33a9da36ead9/qwen2.5-1.5b-instruct-q4_k_m.gguf`,
+        bytes: 1117320736,
+        md5: '8e5111fdbc5c150920d368ff802c4b5a',
+      },
+    ],
+  },
+];
+
+export const SPEAKER_MODELS = speakerModels;
+export const LLM_MODELS = llmModels;
+
+export const BUILT_IN_MODELS: ModelSpec[] = [
+  ...speakerModels,
+  ...kokoroModels,
+  ...kokoroVoiceModels,
+  ...llmModels,
+];

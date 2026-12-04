@@ -13,6 +13,7 @@ import {
   saveWav,
   type SpeechAudio,
 } from 'rn-easy-ai';
+import { LocalLLM, type LlmModelId } from 'rn-easy-ai/llm';
 
 // The demo bundles two voices so they work offline from the first launch. Other voices
 // download automatically when first used.
@@ -134,6 +135,20 @@ export default function App() {
     verifier.dispose();
   });
 
+  // The user picks a model, it downloads once, then everything runs offline.
+  const chat = (model: LlmModelId) =>
+    run(`LLM ${model}`, async () => {
+      append(`  recommended for this device: ${LocalLLM.recommendedModel()}`);
+      await ModelManager.ensure(model, { onProgress: logProgress('download') });
+      const llm = await LocalLLM.load({ model });
+      const reply = await llm.chat([{ role: 'user', content: 'Giới thiệu ngắn gọn về Hà Nội trong 3 câu.' }], {
+        maxTokens: 200,
+      });
+      append(`  ${reply.text}`);
+      append(`  ${reply.tokens} tokens, ${reply.tokensPerSecond.toFixed(1)} tok/s, stopped by ${reply.stoppedBy}`);
+      await llm.dispose();
+    });
+
   // A self-test app: run everything once on launch, so results also show up in the Metro log.
   useEffect(() => {
     (async () => {
@@ -155,6 +170,8 @@ export default function App() {
         <Button title="Speak (Kokoro VI)" onPress={speak} disabled={busy} />
         <Button title="Play last" onPress={() => player.play()} disabled={busy || !lastWav} />
         <Button title="Speaker self-test" onPress={speakerSelfTest} disabled={busy} />
+        <Button title="LLM Lite (0.5B, 491 MB)" onPress={chat('qwen2.5-0.5b')} disabled={busy} />
+        <Button title="LLM Standard (1.5B, 1.1 GB)" onPress={chat('qwen2.5-1.5b')} disabled={busy} />
       </View>
       <ScrollView style={styles.log}>
         {log.map((line, i) => (

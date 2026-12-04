@@ -16,6 +16,8 @@ namespace margelo::nitro::ondeviceai {
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridGetter("onnxRuntimeVersion", &HybridOnDeviceAISpec::getOnnxRuntimeVersion);
       prototype.registerHybridGetter("availableProviders", &HybridOnDeviceAISpec::getAvailableProviders);
+      prototype.registerHybridMethod("memoryInfo", &HybridOnDeviceAISpec::memoryInfo);
+      prototype.registerHybridMethod("excludeFromBackup", &HybridOnDeviceAISpec::excludeFromBackup);
       prototype.registerHybridMethod("createSession", &HybridOnDeviceAISpec::createSession);
       prototype.registerHybridMethod("createSpeakerEmbedder", &HybridOnDeviceAISpec::createSpeakerEmbedder);
       prototype.registerHybridMethod("createVitsTts", &HybridOnDeviceAISpec::createVitsTts);

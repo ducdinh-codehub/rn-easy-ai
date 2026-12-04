@@ -5023,6 +5023,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"llama.rn@npm:0.12.9":
+  version: 0.12.9
+  resolution: "llama.rn@npm:0.12.9"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  bin:
+    llama-rn-download-artifacts: install/download-native-artifacts.js
+  checksum: 10c0/25041be1eef54714dd00130785c866150b5f2ca9ffcc8afb64168815ee6d2b36ab5a64d89b0694a1a747128d7181fb3534327d0e475bc5cff155dabf15fc6932
+  languageName: node
+  linkType: hard
+
 "lodash.debounce@npm:^4.0.8":
   version: 4.0.8
   resolution: "lodash.debounce@npm:4.0.8"
@@ -5924,6 +5936,7 @@ __metadata:
     expo-audio: "npm:~57.0.5"
     expo-file-system: "npm:~57.0.7"
     expo-status-bar: "npm:~57.0.1"
+    llama.rn: "npm:0.12.9"
     react: "npm:19.2.3"
     react-native: "npm:0.86.3"
     react-native-nitro-modules: "npm:0.37.2"
@@ -6491,6 +6504,7 @@ __metadata:
   dependencies:
     "@types/react": "npm:^19.2.0"
     expo-file-system: "npm:~57.0.7"
+    llama.rn: "npm:0.12.9"
     nitrogen: "npm:0.37.2"
     react: "npm:19.2.3"
     react-native: "npm:0.86.3"
@@ -6500,9 +6514,13 @@ __metadata:
     vitest: "npm:^3.2.0"
   peerDependencies:
     expo-file-system: ">=19.0.0"
+    llama.rn: ">=0.12.9"
     react: "*"
     react-native: ">=0.78.0"
     react-native-nitro-modules: ">=0.37.0"
+  peerDependenciesMeta:
+    llama.rn:
+      optional: true
   languageName: unknown
   linkType: soft
 

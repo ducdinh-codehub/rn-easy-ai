@@ -22,6 +22,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - [Speaker verification](#speaker-verification)
 - [Voice analysis](#voice-analysis)
 - [Vietnamese OCR](#vietnamese-ocr)
+- [Local LLM (chat)](#local-llm-chat)
 - [Run your own ONNX model](#run-your-own-onnx-model)
 - [Models](#models)
 - [Managing models](#managing-models)
@@ -360,6 +361,65 @@ function readLine(pixels: Float32Array, width: number): string {
 
 ---
 
+## Local LLM (chat)
+
+A small chat model that runs fully on the phone and understands Vietnamese. It needs the
+network once, to download the model. After that it works offline.
+
+It is opt-in: install [llama.rn](https://github.com/mybigday/llama.rn) next to rn-easy-ai.
+Apps that don't import `rn-easy-ai/llm` don't need it.
+
+```sh
+npx expo install llama.rn
+```
+
+For Expo, add `"llama.rn"` to `plugins` in `app.json`. In production builds this also asks
+iOS for the increased memory limit.
+
+**Pick a model, download it, chat:**
+
+```ts
+import { ModelManager } from 'rn-easy-ai';
+import { LocalLLM } from 'rn-easy-ai/llm';
+
+// Show LocalLLM.models in your UI and let the user choose.
+// LocalLLM.recommendedModel() suggests one for the device's RAM.
+const model = 'qwen2.5-0.5b';
+await ModelManager.ensure(model, { onProgress: (p) => setProgress(p.fraction) });
+
+const llm = await LocalLLM.load({ model }); // never touches the network
+const reply = await llm.chat(
+  [{ role: 'user', content: 'Tóm tắt đoạn văn sau: ...' }],
+  { onToken: (t) => setText((s) => s + t) },
+);
+await llm.dispose(); // free the memory when leaving the screen
+```
+
+| Model id | Model | Download | Memory | Recommended for |
+|---|---|---|---|---|
+| `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) · Lite | 491 MB | ~0.9 GB | Most phones (3 GB+ RAM). Short answers, classifying and extracting |
+| `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) · Standard | 1.1 GB | ~1.8 GB | 6 GB+ RAM. Chat, summaries, rewriting |
+
+**Safety built in:**
+
+- Downloads are pinned to a fixed version of Qwen's official files and checked against their
+  size and checksum. They are stored where the OS never deletes them, and excluded from
+  iCloud and Google backups.
+- `ensure` refuses to start when there isn't enough free storage (`insufficient-storage`).
+  `load` refuses when the app doesn't have enough free memory (`insufficient-memory`),
+  instead of the OS killing the app.
+- Native errors become `OnDeviceAIError`s (`llm-failed`). One reply runs at a time
+  (`llm-busy`). `llm.stop()` stops a reply early.
+- Replies are capped at 512 tokens by default. A default Vietnamese system prompt tells the
+  model to answer briefly, say when it doesn't know, and refuse harmful requests. Pass your
+  own as `systemPrompt`, or as the first message.
+
+> ⚠️ **Small models make mistakes and can make up facts.** Don't use replies for medical,
+> legal or financial advice, or for identity decisions, and show users that the text is
+> AI-generated. The model only returns text: it can't take actions in your app.
+
+---
+
 ## Run your own ONNX model
 
 Use the same runtime for image classification, OCR, embeddings or any other ONNX model.
@@ -403,6 +463,8 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ² | Apache-2.0 |
 | Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ³ | Per voice |
 | Voice analysis | — | No model needed | 0 | Any | — | — |
+| Local LLM | `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) | 491 MB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
+| Local LLM | `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) | 1.1 GB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 
 **Audio formats:** Kokoro outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
 sample rates are resampled for you.
@@ -411,6 +473,7 @@ sample rates are resampled for you.
 2. Export it with `scripts/models/convert_easyocr_onnx.py` (see
    [Vietnamese OCR](#get-the-model)).
 3. Download and extract the voice folder yourself (see [Piper voices](#piper-voices)).
+4. Downloaded with `ModelManager.ensure`, never by `LocalLLM.load` (see [Local LLM](#local-llm-chat)).
 
 ---
 

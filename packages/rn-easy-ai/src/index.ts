@@ -2,10 +2,11 @@
 export { ModelManager, type DownloadProgress, type EnsureOptions, type ModelManagerConfig } from './core/modelManager';
 export { BUILT_IN_MODELS, KOKORO_VI_VOICES, type ModelFile, type ModelSpec, type ModelTask } from './core/models';
 export { OnDeviceAIError, type OnDeviceAIErrorCode } from './core/errors';
-export { loadOnnxModel, runtimeInfo, type RuntimeInfo } from './core/runtime';
+export { loadOnnxModel, memoryInfo, runtimeInfo, type RuntimeInfo } from './core/runtime';
 export { tensor, asFloat32, asInt64, output, type TypedArray } from './core/tensor';
 export type {
   ExecutionProvider,
+  MemoryInfo,
   NamedTensor,
   OnnxSession,
   SessionOptions,
@@ -13,6 +14,7 @@ export type {
   TensorType,
 } from './specs/OnDeviceAI.nitro';
 
-// Features are also available as `rn-easy-ai/tts` and `/voice`.
+// Features are also available as `rn-easy-ai/tts` and `/voice`. The on-device LLM is only
+// available as `rn-easy-ai/llm`, so apps that don't use it never need llama.rn.
 export * from './tts';
 export * from './voice';

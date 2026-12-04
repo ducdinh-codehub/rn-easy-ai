@@ -1,4 +1,5 @@
 #include "HybridOnDeviceAI.hpp"
+#include "DeviceInfo.hpp"
 #include "HybridOfflineTts.hpp"
 #include "HybridOnnxSession.hpp"
 #include "HybridSpeakerEmbedder.hpp"
@@ -51,6 +52,14 @@ std::string HybridOnDeviceAI::getOnnxRuntimeVersion() {
 
 std::vector<ExecutionProvider> HybridOnDeviceAI::getAvailableProviders() {
   return availableProviders();
+}
+
+MemoryInfo HybridOnDeviceAI::memoryInfo() {
+  return MemoryInfo(static_cast<double>(totalMemoryBytes()), static_cast<double>(availableMemoryBytes()));
+}
+
+bool HybridOnDeviceAI::excludeFromBackup(const std::string& path) {
+  return ondeviceai::excludeFromBackup(toFsPath(path));
 }
 
 std::shared_ptr<Promise<std::shared_ptr<HybridOnnxSessionSpec>>>
