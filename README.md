@@ -97,27 +97,34 @@ npx expo install expo-audio
 ```tsx
 import { useAudioPlayer } from 'expo-audio';
 import { useState } from 'react';
-import { Button, View } from 'react-native';
+import { Button, Text, View } from 'react-native';
 import { KokoroVietnamese, saveWav } from 'rn-easy-ai';
 
 export default function App() {
   const [wavUri, setWavUri] = useState<string | null>(null);
+  const [status, setStatus] = useState('');
   const player = useAudioPlayer(wavUri);
 
   const speak = async () => {
     // Downloads the speech model (92 MB) the first time, then loads it from storage.
-    const tts = await KokoroVietnamese.load();
+    const tts = await KokoroVietnamese.load({
+      onProgress: (p) =>
+        setStatus(p.fraction >= 0 ? `Downloading model: ${Math.round(p.fraction * 100)}%` : 'Downloading model…'),
+    });
+    setStatus('Speaking…');
     // Downloads the Mai Linh voice (0.5 MB) the first time it is used.
     const audio = await tts.synthesize('Xin chào Việt Nam!', { voice: 'mai_linh' });
     tts.dispose();
 
     setWavUri(saveWav(audio)); // saves a .wav file and returns its URI
     player.play();
+    setStatus('');
   };
 
   return (
     <View style={{ flex: 1, justifyContent: 'center' }}>
       <Button title="Speak" onPress={speak} />
+      <Text>{status}</Text>
     </View>
   );
 }
@@ -136,9 +143,15 @@ import { KokoroVietnamese } from 'rn-easy-ai';
 
 const tts = await KokoroVietnamese.load({
   model: 'kokoro-vi-lite',
-  onProgress: (p) => console.log(`Downloading: ${Math.round(p.fraction * 100)}%`),
+  onProgress: (p) => {
+    // p.fraction goes from 0 to 1. It is -1 when the server doesn't report a size.
+    if (p.fraction >= 0) console.log(`Downloading: ${Math.round(p.fraction * 100)}%`);
+  },
 });
 ```
+
+`onProgress` is only called while downloading: once the model is on the device, `load()`
+skips it. Every `load()` in this library takes the same `onProgress` option.
 
 | Model | Size | When to use |
 |---|---|---|
@@ -197,7 +210,10 @@ model the first time, then works offline.
 ```ts
 import { KokoroEnglish, saveWav } from 'rn-easy-ai/tts';
 
-const tts = await KokoroEnglish.load({ accent: 'us' }); // or 'gb'
+const tts = await KokoroEnglish.load({
+  accent: 'us', // or 'gb'
+  onProgress: (p) => setProgress(p.fraction), // 0 to 1, or -1 when the size is unknown
+});
 const audio = await tts.synthesize('Hello! It is 5:30 pm and 75% done.', { voice: 'af_heart' });
 player.replace(saveWav(audio));
 ```
@@ -252,7 +268,9 @@ and confirming identity during eKYC.
 ```ts
 import { SpeakerVerifier } from 'rn-easy-ai/voice';
 
-const verifier = await SpeakerVerifier.load('speaker-campplus-en');
+const verifier = await SpeakerVerifier.load('speaker-campplus-en', {
+  onProgress: (p) => setProgress(p.fraction), // 28 MB, downloaded the first time only
+});
 
 // 1. Enroll: record the person 2 to 3 times, about 4 seconds each.
 const voiceprint = await verifier.enroll([wavUri1, wavUri2, wavUri3]);
