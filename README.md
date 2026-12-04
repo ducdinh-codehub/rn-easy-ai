@@ -2,10 +2,11 @@
 
 # rn-easy-ai
 
-**On-device AI for React Native.** Speak Vietnamese text out loud, recognize who is speaking,
+**On-device AI for React Native.** Speak Vietnamese and English text out loud, recognize who is speaking,
 and run your own ONNX models, all on the phone. No server, no API key, works offline.
 
 - 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
+- 🇬🇧 **English text-to-speech** with 28 American and British voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
@@ -187,6 +188,31 @@ The full list is also available in code as `KokoroVietnamese.voices`.
 
 Each voice is a 0.5 MB file that downloads automatically the first time you use it. To
 download voices ahead of time, see [Managing models](#managing-models).
+
+### English
+
+`KokoroEnglish` speaks American or British English with 28 voices. It downloads one 149 MB
+model the first time, then works offline.
+
+```ts
+import { KokoroEnglish, saveWav } from 'rn-easy-ai/tts';
+
+const tts = await KokoroEnglish.load({ accent: 'us' }); // or 'gb'
+const audio = await tts.synthesize('Hello! It is 5:30 pm and 75% done.', { voice: 'af_heart' });
+player.replace(saveWav(audio));
+```
+
+Options are the same as for Vietnamese (`speed`, `substitutions`, `sentenceGapMs`,
+`onChunk`), and `voice` is optional. Numbers, names and uncommon words are read correctly.
+Long text is split into sentences for you.
+
+| Accent | Female | Male |
+|---|---|---|
+| American (`us`) | `af_heart` (default), `af_bella`, `af_nicole`, `af_sarah`, `af_sky`, `af_alloy`, `af_aoede`, `af_jessica`, `af_kore`, `af_nova`, `af_river` | `am_michael`, `am_adam`, `am_echo`, `am_eric`, `am_fenrir`, `am_liam`, `am_onyx`, `am_puck`, `am_santa` |
+| British (`gb`) | `bf_emma` (default), `bf_alice`, `bf_isabella`, `bf_lily` | `bm_george`, `bm_daniel`, `bm_fable`, `bm_lewis` |
+
+The accent is chosen when loading: use voices with the same accent for the best result. The
+full list is also available in code as `KokoroEnglish.voices`.
 
 ### Text tools (no model needed)
 
@@ -455,6 +481,7 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 |---|---|---|---|---|---|---|
 | Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 |
 | Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 |
+| Text-to-speech | `kokoro-en` | Kokoro v1.0 English (8-bit), 28 voices ([list](#english)) | 149 MB | American and British English | Auto | Apache-2.0 |
 | TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 |
@@ -467,7 +494,7 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | Local LLM | `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) | 491 MB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 | Local LLM | `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) | 1.1 GB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 
-**Audio formats:** Kokoro outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
+**Audio formats:** Kokoro (Vietnamese and English) outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
 sample rates are resampled for you.
 
 1. Check the CC-BY-4.0 attribution terms before shipping it in an app.
@@ -487,14 +514,16 @@ file is never used.
 Models are stored in the app's cache folder, so they are not included in the user's
 iCloud or Google backup. If the phone runs very low on storage, the system may clear that
 folder; the model is then downloaded again the next time it is needed. Models saved by
-version 0.1.2 or earlier are moved there automatically.
+version 0.1.2 or earlier are moved there automatically. LLMs are the exception: they are
+stored in a folder the system never clears (also excluded from backups), so they keep
+working offline.
 
 `ModelManager` lets you control downloads:
 
 ```ts
 import { KokoroVietnamese, ModelManager } from 'rn-easy-ai';
 
-// Download ahead of time, e.g. on a settings screen, with a progress bar
+// Download ahead of time, e.g. on a settings screen (see the hook below for a progress bar)
 await ModelManager.ensure('kokoro-vi-lite', {
   onProgress: (p) => setProgress(p.fraction),
 });
@@ -509,6 +538,63 @@ ModelManager.usedBytes();                    // storage used by all models
 ModelManager.delete('kokoro-vi-lite');       // free up space
 ModelManager.list();                         // every model, with size and license
 ```
+
+### Showing download progress
+
+Models range from 0.5 MB to 1.1 GB, so show progress for anything large. The library has no
+UI of its own: `useModelDownload` gives you the state, and you draw the progress bar in your
+app's style.
+
+```tsx
+import { Button, Text, View } from 'react-native';
+import { useModelDownload } from 'rn-easy-ai';
+
+function ModelDownloader({ id }: { id: string }) {
+  const { status, progress, error, sizeMb, start } = useModelDownload(id);
+
+  if (status === 'done') return <Text>Ready to use offline</Text>;
+  if (status === 'idle') return <Button title={`Download (${sizeMb} MB)`} onPress={start} />;
+  if (status === 'error') return <Button title={`Retry: ${error?.message}`} onPress={start} />;
+
+  // Downloading. `fraction` is -1 when the server doesn't report a size: show a spinner then.
+  const fraction = progress?.fraction ?? -1;
+  return (
+    <View>
+      <View style={{ height: 6, backgroundColor: '#e5e5e5', borderRadius: 3 }}>
+        <View
+          style={{
+            height: 6,
+            width: `${Math.max(0, fraction) * 100}%`,
+            backgroundColor: '#2563eb',
+            borderRadius: 3,
+          }}
+        />
+      </View>
+      <Text>
+        {fraction >= 0
+          ? `${Math.round(fraction * 100)}% of ${sizeMb} MB`
+          : `${Math.round((progress?.written ?? 0) / 1048576)} MB downloaded`}
+      </Text>
+    </View>
+  );
+}
+```
+
+| Field | Description |
+|---|---|
+| `status` | `idle` (not on the device), `downloading`, `done` or `error` |
+| `progress` | `{ written, total, fraction }` while downloading, otherwise `null`. Updates at most once per percent |
+| `error` | The `OnDeviceAIError` when `status` is `error`, e.g. `download-failed` or `insufficient-storage` |
+| `sizeMb` | Download size, to show before the user starts. Ask before large downloads such as the LLMs |
+| `start()` | Starts the download, or joins one already running. Resolves with the model's path, or `null` on failure |
+
+Tips:
+
+- Downloads keep going if the user leaves the screen. Opening the screen again and calling
+  `start()` joins the running download instead of starting a new one.
+- Suggest Wi-Fi before downloading the LLMs (491 MB and 1.1 GB).
+- Without the hook (for example outside React), pass `onProgress` to `ModelManager.ensure`
+  or to any `load()` call, as shown above.
 
 **Host the models yourself** (your CDN, Cloudflare R2, S3, ...). Upload the files
 unchanged: each download is still checked against the original file's checksum.

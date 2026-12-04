@@ -75,6 +75,22 @@ export interface VitsTtsConfig {
   threads?: number;
 }
 
+export interface KokoroTtsConfig {
+  /** Path to the `.onnx` model. */
+  model: string;
+  /** Path to `voices.bin`. */
+  voices: string;
+  /** Path to `tokens.txt`. */
+  tokens: string;
+  /** Path to `espeak-ng-data/`, used for words missing from the lexicon. */
+  dataDir: string;
+  /** Path to a lexicon file, e.g. `lexicon-us-en.txt`. */
+  lexicon?: string;
+  /** espeak-ng language, e.g. `en-us` or `en` (British). */
+  lang?: string;
+  threads?: number;
+}
+
 export interface GeneratedAudio {
   /** Mono float32 samples in [-1, 1]. */
   samples: ArrayBuffer;
@@ -110,4 +126,5 @@ export interface OnDeviceAI
   createSession(modelPath: string, options: SessionOptions): Promise<OnnxSession>;
   createSpeakerEmbedder(modelPath: string, threads: number): Promise<SpeakerEmbedder>;
   createVitsTts(config: VitsTtsConfig): Promise<OfflineTts>;
+  createKokoroTts(config: KokoroTtsConfig): Promise<OfflineTts>;
 }

@@ -121,6 +121,8 @@ async function downloadFile(
   target: File,
   onBytes: (written: number, total: number) => void,
 ): Promise<void> {
+  // File names may include folders, e.g. `espeak-ng-data/en_dict`.
+  target.parentDirectory.create({ intermediates: true, idempotent: true });
   // Download under a temporary name so an interrupted download is never mistaken
   // for a complete model.
   const partial = new File(target.parentDirectory, `${target.name}.part`);
@@ -248,6 +250,7 @@ export const ModelManager = {
       if (!source) throw new OnDeviceAIError('not-downloaded', `Missing "${file.name}" for model "${id}".`);
       const target = new File(dir, file.name);
       if (target.exists) target.delete();
+      target.parentDirectory.create({ intermediates: true, idempotent: true });
       copyNow(new File(source), target);
     }
     return this.path(id);

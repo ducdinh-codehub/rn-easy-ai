@@ -1,5 +1,6 @@
 // Core: model downloads and the shared ONNX Runtime.
 export { ModelManager, type DownloadProgress, type EnsureOptions, type ModelManagerConfig } from './core/modelManager';
+export { useModelDownload, type ModelDownload, type ModelDownloadStatus } from './core/useModelDownload';
 export { BUILT_IN_MODELS, KOKORO_VI_VOICES, type ModelFile, type ModelSpec, type ModelTask } from './core/models';
 export { OnDeviceAIError, type OnDeviceAIErrorCode } from './core/errors';
 export { loadOnnxModel, memoryInfo, runtimeInfo, type RuntimeInfo } from './core/runtime';
