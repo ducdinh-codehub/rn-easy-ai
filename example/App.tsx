@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
+  KokoroEnglish,
   KokoroVietnamese,
   ModelManager,
   SpeakerVerifier,
@@ -106,6 +107,16 @@ export default function App() {
     cpuOnly.dispose();
   });
 
+  const speakEnglish = run('Kokoro English', async () => {
+    const tts = await KokoroEnglish.load({ onProgress: logProgress('model') });
+    const audio = await tts.synthesize('Hello! This voice runs entirely on your phone. It is 5:30 pm and 75% done.', {
+      voice: 'af_heart',
+    });
+    append(`  ${seconds(audio)}s of audio at ${audio.sampleRate} Hz (${stats(audio.samples)})`);
+    setLastWav(saveWav(audio));
+    tts.dispose();
+  });
+
   // Speaker ID and Kokoro share one ONNX Runtime. Embedding Kokoro's own output checks both:
   // two sentences in the same voice should score higher than two different voices.
   const speakerSelfTest = run('Speaker verification', async () => {
@@ -168,6 +179,7 @@ export default function App() {
       <View style={styles.buttons}>
         <Button title="Runtime info" onPress={showRuntime} disabled={busy} />
         <Button title="Speak (Kokoro VI)" onPress={speak} disabled={busy} />
+        <Button title="Speak (Kokoro EN)" onPress={speakEnglish} disabled={busy} />
         <Button title="Play last" onPress={() => player.play()} disabled={busy || !lastWav} />
         <Button title="Speaker self-test" onPress={speakerSelfTest} disabled={busy} />
         <Button title="LLM Lite (0.5B, 491 MB)" onPress={chat('qwen2.5-0.5b')} disabled={busy} />

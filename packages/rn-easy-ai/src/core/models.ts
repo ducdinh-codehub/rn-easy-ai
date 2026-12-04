@@ -7,7 +7,7 @@
 export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm';
 
 export interface ModelFile {
-  /** File name on the device, inside the model's folder. */
+  /** File name on the device, inside the model's folder. May include folders. */
   name: string;
   url: string;
   /** Expected size, checked after download when present. */
@@ -165,6 +165,36 @@ const kokoroModels: ModelSpec[] = [
   },
 ];
 
+// Kokoro v1.0 (multi-language), 8-bit, from sherpa-onnx's Hugging Face mirror, pinned to a
+// commit. Only the files English needs: the US and British lexicons, plus the small part of
+// espeak-ng-data used to read words the lexicons don't have (names, numbers).
+const KOKORO_EN = 'https://huggingface.co/csukuangfj/kokoro-int8-multi-lang-v1_0/resolve/57adb37fc0e8d4bd430cfc1b8f8c2294945b9af2';
+
+const kokoroEnFiles: [name: string, bytes: number, md5: string][] = [
+  ['model.int8.onnx', 114202993, '27deea4024bbbe13124aa55869bca863'],
+  ['voices.bin', 28200960, '2e10724230d6b08507df86250a7e8e98'],
+  ['tokens.txt', 687, 'c34199a38cf489acb794aa0cff8d0e77'],
+  ['lexicon-us-en.txt', 5956885, '2a81179a24887b3e69006c34aea7c2be'],
+  ['lexicon-gb-en.txt', 6366635, 'bbb55fa21681d2a54e6504eef9128bd8'],
+  ['espeak-ng-data/en_dict', 166944, 'fef822674effb257485cbd546fd376dc'],
+  ['espeak-ng-data/intonations', 2040, 'e38782c14ea20788748c34f2bbe0a2f7'],
+  ['espeak-ng-data/phondata', 550424, '8db09d001656a81da4f55313bb287158'],
+  ['espeak-ng-data/phonindex', 39074, '800850945e8d01111a01afb6085dea0a'],
+  ['espeak-ng-data/phontab', 55796, '98f469cb1e939a1b89ae8dc88ba41a35'],
+  ['espeak-ng-data/lang/gmw/en', 140, 'c7444f98f512429939f311ffa409dd82'],
+  ['espeak-ng-data/lang/gmw/en-US', 257, 'cced3100d67fa3d2dcd5bff252e57d29'],
+];
+
+const kokoroEnModel: ModelSpec = {
+  id: 'kokoro-en',
+  task: 'tts',
+  name: 'Kokoro English',
+  description: '8-bit. American and British English, 28 voices.',
+  license: 'Apache-2.0',
+  sizeMb: 149,
+  files: kokoroEnFiles.map(([name, bytes, md5]) => ({ name, url: `${KOKORO_EN}/${name}`, bytes, md5 })),
+};
+
 export type Gender = 'male' | 'female';
 
 export interface KokoroVoice {
@@ -282,6 +312,7 @@ export const LLM_MODELS = llmModels;
 export const BUILT_IN_MODELS: ModelSpec[] = [
   ...speakerModels,
   ...kokoroModels,
+  kokoroEnModel,
   ...kokoroVoiceModels,
   ...llmModels,
 ];

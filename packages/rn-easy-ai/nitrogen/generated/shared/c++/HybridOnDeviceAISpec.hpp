@@ -27,6 +27,8 @@ namespace margelo::nitro::ondeviceai { class HybridSpeakerEmbedderSpec; }
 namespace margelo::nitro::ondeviceai { class HybridOfflineTtsSpec; }
 // Forward declaration of `VitsTtsConfig` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { struct VitsTtsConfig; }
+// Forward declaration of `KokoroTtsConfig` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct KokoroTtsConfig; }
 
 #include <string>
 #include "ExecutionProvider.hpp"
@@ -39,6 +41,7 @@ namespace margelo::nitro::ondeviceai { struct VitsTtsConfig; }
 #include "HybridSpeakerEmbedderSpec.hpp"
 #include "HybridOfflineTtsSpec.hpp"
 #include "VitsTtsConfig.hpp"
+#include "KokoroTtsConfig.hpp"
 
 namespace margelo::nitro::ondeviceai {
 
@@ -77,6 +80,7 @@ namespace margelo::nitro::ondeviceai {
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOnnxSessionSpec>>> createSession(const std::string& modelPath, const SessionOptions& options) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>> createSpeakerEmbedder(const std::string& modelPath, double threads) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createVitsTts(const VitsTtsConfig& config) = 0;
+      virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createKokoroTts(const KokoroTtsConfig& config) = 0;
 
     protected:
       // Hybrid Setup

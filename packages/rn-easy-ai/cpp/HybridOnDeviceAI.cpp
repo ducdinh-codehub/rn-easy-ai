@@ -130,4 +130,36 @@ HybridOnDeviceAI::createVitsTts(const VitsTtsConfig& config) {
       });
 }
 
+std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>>
+HybridOnDeviceAI::createKokoroTts(const KokoroTtsConfig& config) {
+  std::string model = toFsPath(config.model);
+  std::string voices = toFsPath(config.voices);
+  std::string tokens = toFsPath(config.tokens);
+  std::string dataDir = toFsPath(config.dataDir);
+  std::string lexicon = config.lexicon ? toFsPath(*config.lexicon) : "";
+  std::string lang = config.lang.value_or("");
+  int numThreads = std::clamp(static_cast<int>(config.threads.value_or(2)), 1, 8);
+
+  return Promise<std::shared_ptr<HybridOfflineTtsSpec>>::async(
+      [model, voices, tokens, dataDir, lexicon, lang, numThreads]() -> std::shared_ptr<HybridOfflineTtsSpec> {
+        SherpaOnnxOfflineTtsConfig ttsConfig;
+        std::memset(&ttsConfig, 0, sizeof(ttsConfig));
+        ttsConfig.model.kokoro.model = model.c_str();
+        ttsConfig.model.kokoro.voices = voices.c_str();
+        ttsConfig.model.kokoro.tokens = tokens.c_str();
+        ttsConfig.model.kokoro.data_dir = dataDir.c_str();
+        ttsConfig.model.kokoro.lexicon = lexicon.c_str();
+        ttsConfig.model.kokoro.lang = lang.c_str();
+        ttsConfig.model.kokoro.length_scale = 1.0f;
+        ttsConfig.model.num_threads = numThreads;
+        ttsConfig.model.provider = "cpu";
+        ttsConfig.max_num_sentences = 1;
+        ttsConfig.silence_scale = 0.2f;
+
+        const SherpaOnnxOfflineTts* tts = SherpaOnnxCreateOfflineTts(&ttsConfig);
+        if (tts == nullptr) throw std::runtime_error("Could not load Kokoro model: " + model);
+        return std::make_shared<HybridOfflineTts>(tts);
+      });
+}
+
 } // namespace margelo::nitro::ondeviceai

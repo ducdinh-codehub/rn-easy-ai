@@ -19,6 +19,8 @@ public:
   createSpeakerEmbedder(const std::string& modelPath, double threads) override;
   std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>>
   createVitsTts(const VitsTtsConfig& config) override;
+  std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>>
+  createKokoroTts(const KokoroTtsConfig& config) override;
 };
 
 } // namespace margelo::nitro::ondeviceai

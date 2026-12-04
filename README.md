@@ -2,10 +2,11 @@
 
 # rn-easy-ai
 
-**On-device AI for React Native.** Speak Vietnamese text out loud, recognize who is speaking,
+**On-device AI for React Native.** Speak Vietnamese and English text out loud, recognize who is speaking,
 and run your own ONNX models, all on the phone. No server, no API key, works offline.
 
 - 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
+- 🇬🇧 **English text-to-speech** with 28 American and British voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
@@ -187,6 +188,31 @@ The full list is also available in code as `KokoroVietnamese.voices`.
 
 Each voice is a 0.5 MB file that downloads automatically the first time you use it. To
 download voices ahead of time, see [Managing models](#managing-models).
+
+### English
+
+`KokoroEnglish` speaks American or British English with 28 voices. It downloads one 149 MB
+model the first time, then works offline.
+
+```ts
+import { KokoroEnglish, saveWav } from 'rn-easy-ai/tts';
+
+const tts = await KokoroEnglish.load({ accent: 'us' }); // or 'gb'
+const audio = await tts.synthesize('Hello! It is 5:30 pm and 75% done.', { voice: 'af_heart' });
+player.replace(saveWav(audio));
+```
+
+Options are the same as for Vietnamese (`speed`, `substitutions`, `sentenceGapMs`,
+`onChunk`), and `voice` is optional. Numbers, names and uncommon words are read correctly.
+Long text is split into sentences for you.
+
+| Accent | Female | Male |
+|---|---|---|
+| American (`us`) | `af_heart` (default), `af_bella`, `af_nicole`, `af_sarah`, `af_sky`, `af_alloy`, `af_aoede`, `af_jessica`, `af_kore`, `af_nova`, `af_river` | `am_michael`, `am_adam`, `am_echo`, `am_eric`, `am_fenrir`, `am_liam`, `am_onyx`, `am_puck`, `am_santa` |
+| British (`gb`) | `bf_emma` (default), `bf_alice`, `bf_isabella`, `bf_lily` | `bm_george`, `bm_daniel`, `bm_fable`, `bm_lewis` |
+
+The accent is chosen when loading: use voices with the same accent for the best result. The
+full list is also available in code as `KokoroEnglish.voices`.
 
 ### Text tools (no model needed)
 
@@ -455,6 +481,7 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 |---|---|---|---|---|---|---|
 | Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 |
 | Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 |
+| Text-to-speech | `kokoro-en` | Kokoro v1.0 English (8-bit), 28 voices ([list](#english)) | 149 MB | American and British English | Auto | Apache-2.0 |
 | TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 |
@@ -467,7 +494,7 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | Local LLM | `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) | 491 MB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 | Local LLM | `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) | 1.1 GB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 
-**Audio formats:** Kokoro outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
+**Audio formats:** Kokoro (Vietnamese and English) outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
 sample rates are resampled for you.
 
 1. Check the CC-BY-4.0 attribution terms before shipping it in an app.
