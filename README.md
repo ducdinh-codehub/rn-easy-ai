@@ -97,28 +97,36 @@ npx expo install expo-audio
 ```tsx
 import { useAudioPlayer } from 'expo-audio';
 import { useState } from 'react';
-import { Button, Text, View } from 'react-native';
+import { Alert, Button, Text, View } from 'react-native';
 import { KokoroVietnamese, saveWav } from 'rn-easy-ai';
 
 export default function App() {
-  const [wavUri, setWavUri] = useState<string | null>(null);
-  const [status, setStatus] = useState('');
-  const player = useAudioPlayer(wavUri);
+  const [status, setStatus] = useState<string | null>(null);
+  const player = useAudioPlayer(null);
 
   const speak = async () => {
-    // Downloads the speech model (92 MB) the first time, then loads it from storage.
-    const tts = await KokoroVietnamese.load({
-      onProgress: (p) =>
-        setStatus(p.fraction >= 0 ? `Downloading model: ${Math.round(p.fraction * 100)}%` : 'Downloading model…'),
-    });
-    setStatus('Speaking…');
-    // Downloads the Mai Linh voice (0.5 MB) the first time it is used.
-    const audio = await tts.synthesize('Xin chào Việt Nam!', { voice: 'mai_linh' });
-    tts.dispose();
+    try {
+      setStatus('Loading model…');
+      // Downloads the speech model (92 MB) the first time, then loads it from storage.
+      const tts = await KokoroVietnamese.load({
+        // p.fraction goes from 0 to 1, or is -1 when the server doesn't report a size.
+        onProgress: (p) =>
+          setStatus(p.fraction >= 0 ? `Downloading model: ${Math.round(p.fraction * 100)}%` : 'Downloading model…'),
+      });
+      setStatus('Synthesizing…');
+      // Downloads the Mai Linh voice (0.5 MB) the first time it is used.
+      const audio = await tts.synthesize('Xin chào Việt Nam!', { voice: 'mai_linh' });
+      tts.dispose();
 
-    setWavUri(saveWav(audio)); // saves a .wav file and returns its URI
-    player.play();
-    setStatus('');
+      // Load the new file into the player directly: setting state and calling play()
+      // in the same tick would play the old (empty) source.
+      player.replace({ uri: saveWav(audio) });
+      player.play();
+      setStatus(null);
+    } catch (e) {
+      setStatus(null);
+      Alert.alert('Speak failed', e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (
@@ -215,7 +223,8 @@ const tts = await KokoroEnglish.load({
   onProgress: (p) => setProgress(p.fraction), // 0 to 1, or -1 when the size is unknown
 });
 const audio = await tts.synthesize('Hello! It is 5:30 pm and 75% done.', { voice: 'af_heart' });
-player.replace(saveWav(audio));
+player.replace({ uri: saveWav(audio) }); // player from expo-audio's useAudioPlayer(null)
+player.play();
 ```
 
 Options are the same as for Vietnamese (`speed`, `substitutions`, `sentenceGapMs`,
@@ -362,7 +371,7 @@ uv run scripts/models/convert_easyocr_onnx.py
 Add both files to your app, then:
 
 ```ts
-import { loadOnnxModel, tensor, asFloat32, output } from 'rn-easy-ai';
+import { loadOnnxModel, tensor, asFloat32 } from 'rn-easy-ai';
 import charset from './charset.json';
 
 const ocr = await loadOnnxModel(modelUri);
