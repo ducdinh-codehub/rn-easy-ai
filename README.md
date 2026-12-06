@@ -95,14 +95,19 @@ npx expo install expo-audio
 ### 2. Speak
 
 ```tsx
-import { useAudioPlayer } from 'expo-audio';
-import { useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Text, View } from 'react-native';
 import { KokoroVietnamese, saveWav } from 'rn-easy-ai';
 
 export default function App() {
   const [status, setStatus] = useState<string | null>(null);
   const player = useAudioPlayer(null);
+
+  // iOS: play even when the silent switch is on.
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: true });
+  }, []);
 
   const speak = async () => {
     try {
