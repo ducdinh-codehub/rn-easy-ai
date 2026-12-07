@@ -19,7 +19,7 @@ Pod::Spec.new do |s|
   s.source       = { :git => "https://github.com/ducdinh-codehub/rn-easy-ai.git", :tag => "#{s.version}" }
 
   s.source_files = [
-    "ios/**/*.{h,m,mm}",
+    "ios/**/*.{h,m,mm,swift}",
     "cpp/*.{hpp,cpp}",
   ]
 
@@ -28,7 +28,11 @@ Pod::Spec.new do |s|
     "prebuilt/ios/onnxruntime.xcframework",
     "prebuilt/ios/sherpa-onnx.xcframework",
   ]
-  s.frameworks = ["Foundation", "CoreML", "Accelerate"]
+  s.frameworks = ["Foundation", "CoreML", "Accelerate", "AVFoundation", "CoreMedia", "CoreVideo", "UIKit"]
+
+  # The Swift camera view calls the C++ detector through Swift/C++ interop, so its header
+  # must be public. It only uses std types; ONNX Runtime headers stay private.
+  s.public_header_files = ["cpp/CameraDetector.hpp"]
   s.libraries = ["c++"]
 
   s.pod_target_xcconfig = {

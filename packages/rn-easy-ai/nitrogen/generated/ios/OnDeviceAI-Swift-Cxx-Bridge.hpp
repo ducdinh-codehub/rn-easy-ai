@@ -8,13 +8,29 @@
 #pragma once
 
 // Forward declarations of C++ defined types
-
+// Forward declaration of `CameraDetectedObject` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraDetectedObject; }
+// Forward declaration of `CameraDetectionEvent` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraDetectionEvent; }
+// Forward declaration of `CameraRegion` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraRegion; }
+// Forward declaration of `HybridObjectDetectionCameraSpec` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { class HybridObjectDetectionCameraSpec; }
 
 // Forward declarations of Swift defined types
-
+// Forward declaration of `HybridObjectDetectionCameraSpec_cxx` to properly resolve imports.
+namespace OnDeviceAI { class HybridObjectDetectionCameraSpec_cxx; }
 
 // Include C++ defined types
-
+#include "CameraDetectedObject.hpp"
+#include "CameraDetectionEvent.hpp"
+#include "CameraRegion.hpp"
+#include "HybridObjectDetectionCameraSpec.hpp"
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 /**
  * Contains specialized versions of C++ templated types so they can be accessed from Swift,
@@ -22,6 +38,127 @@
  */
 namespace margelo::nitro::ondeviceai::bridge::swift {
 
+  // pragma MARK: std::vector<std::string>
+  /**
+   * Specialized version of `std::vector<std::string>`.
+   */
+  using std__vector_std__string_ = std::vector<std::string>;
+  inline std::vector<std::string> create_std__vector_std__string_(size_t size) noexcept {
+    std::vector<std::string> vector;
+    vector.reserve(size);
+    return vector;
+  }
   
+  // pragma MARK: std::optional<CameraRegion>
+  /**
+   * Specialized version of `std::optional<CameraRegion>`.
+   */
+  using std__optional_CameraRegion_ = std::optional<CameraRegion>;
+  inline std::optional<CameraRegion> create_std__optional_CameraRegion_(const CameraRegion& value) noexcept {
+    return std::optional<CameraRegion>(value);
+  }
+  inline bool has_value_std__optional_CameraRegion_(const std::optional<CameraRegion>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline CameraRegion get_std__optional_CameraRegion_(const std::optional<CameraRegion>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::vector<CameraDetectedObject>
+  /**
+   * Specialized version of `std::vector<CameraDetectedObject>`.
+   */
+  using std__vector_CameraDetectedObject_ = std::vector<CameraDetectedObject>;
+  inline std::vector<CameraDetectedObject> create_std__vector_CameraDetectedObject_(size_t size) noexcept {
+    std::vector<CameraDetectedObject> vector;
+    vector.reserve(size);
+    return vector;
+  }
+  
+  // pragma MARK: std::function<void(const CameraDetectionEvent& /* event */)>
+  /**
+   * Specialized version of `std::function<void(const CameraDetectionEvent&)>`.
+   */
+  using Func_void_CameraDetectionEvent = std::function<void(const CameraDetectionEvent& /* event */)>;
+  /**
+   * Wrapper class for a `std::function<void(const CameraDetectionEvent& / * event * /)>`, this can be used from Swift.
+   */
+  class Func_void_CameraDetectionEvent_Wrapper final {
+  public:
+    explicit Func_void_CameraDetectionEvent_Wrapper(std::function<void(const CameraDetectionEvent& /* event */)>&& func): _function(std::make_unique<std::function<void(const CameraDetectionEvent& /* event */)>>(std::move(func))) {}
+    inline void call(CameraDetectionEvent event) const noexcept {
+      _function->operator()(event);
+    }
+  private:
+    std::unique_ptr<std::function<void(const CameraDetectionEvent& /* event */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_CameraDetectionEvent create_Func_void_CameraDetectionEvent(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_CameraDetectionEvent_Wrapper wrap_Func_void_CameraDetectionEvent(Func_void_CameraDetectionEvent value) noexcept {
+    return Func_void_CameraDetectionEvent_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::optional<std::function<void(const CameraDetectionEvent& /* event */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(const CameraDetectionEvent& / * event * /)>>`.
+   */
+  using std__optional_std__function_void_const_CameraDetectionEvent_____event______ = std::optional<std::function<void(const CameraDetectionEvent& /* event */)>>;
+  inline std::optional<std::function<void(const CameraDetectionEvent& /* event */)>> create_std__optional_std__function_void_const_CameraDetectionEvent_____event______(const std::function<void(const CameraDetectionEvent& /* event */)>& value) noexcept {
+    return std::optional<std::function<void(const CameraDetectionEvent& /* event */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_const_CameraDetectionEvent_____event______(const std::optional<std::function<void(const CameraDetectionEvent& /* event */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(const CameraDetectionEvent& /* event */)> get_std__optional_std__function_void_const_CameraDetectionEvent_____event______(const std::optional<std::function<void(const CameraDetectionEvent& /* event */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::function<void(const std::string& /* message */)>
+  /**
+   * Specialized version of `std::function<void(const std::string&)>`.
+   */
+  using Func_void_std__string = std::function<void(const std::string& /* message */)>;
+  /**
+   * Wrapper class for a `std::function<void(const std::string& / * message * /)>`, this can be used from Swift.
+   */
+  class Func_void_std__string_Wrapper final {
+  public:
+    explicit Func_void_std__string_Wrapper(std::function<void(const std::string& /* message */)>&& func): _function(std::make_unique<std::function<void(const std::string& /* message */)>>(std::move(func))) {}
+    inline void call(std::string message) const noexcept {
+      _function->operator()(message);
+    }
+  private:
+    std::unique_ptr<std::function<void(const std::string& /* message */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_std__string create_Func_void_std__string(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_std__string_Wrapper wrap_Func_void_std__string(Func_void_std__string value) noexcept {
+    return Func_void_std__string_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::optional<std::function<void(const std::string& /* message */)>>
+  /**
+   * Specialized version of `std::optional<std::function<void(const std::string& / * message * /)>>`.
+   */
+  using std__optional_std__function_void_const_std__string_____message______ = std::optional<std::function<void(const std::string& /* message */)>>;
+  inline std::optional<std::function<void(const std::string& /* message */)>> create_std__optional_std__function_void_const_std__string_____message______(const std::function<void(const std::string& /* message */)>& value) noexcept {
+    return std::optional<std::function<void(const std::string& /* message */)>>(value);
+  }
+  inline bool has_value_std__optional_std__function_void_const_std__string_____message______(const std::optional<std::function<void(const std::string& /* message */)>>& optional) noexcept {
+    return optional.has_value();
+  }
+  inline std::function<void(const std::string& /* message */)> get_std__optional_std__function_void_const_std__string_____message______(const std::optional<std::function<void(const std::string& /* message */)>>& optional) noexcept {
+    return optional.value();
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridObjectDetectionCameraSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridObjectDetectionCameraSpec>`.
+   */
+  using std__shared_ptr_HybridObjectDetectionCameraSpec_ = std::shared_ptr<HybridObjectDetectionCameraSpec>;
+  std::shared_ptr<HybridObjectDetectionCameraSpec> create_std__shared_ptr_HybridObjectDetectionCameraSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridObjectDetectionCameraSpec_(std__shared_ptr_HybridObjectDetectionCameraSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridObjectDetectionCameraSpec>
+  using std__weak_ptr_HybridObjectDetectionCameraSpec_ = std::weak_ptr<HybridObjectDetectionCameraSpec>;
+  inline std__weak_ptr_HybridObjectDetectionCameraSpec_ weakify_std__shared_ptr_HybridObjectDetectionCameraSpec_(const std::shared_ptr<HybridObjectDetectionCameraSpec>& strong) noexcept { return strong; }
 
 } // namespace margelo::nitro::ondeviceai::bridge::swift

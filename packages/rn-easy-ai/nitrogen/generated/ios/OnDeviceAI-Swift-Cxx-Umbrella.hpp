@@ -8,10 +8,28 @@
 #pragma once
 
 // Forward declarations of C++ defined types
-
+// Forward declaration of `CameraDetectedObject` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraDetectedObject; }
+// Forward declaration of `CameraDetectionEvent` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraDetectionEvent; }
+// Forward declaration of `CameraFacing` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { enum class CameraFacing; }
+// Forward declaration of `CameraRegion` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct CameraRegion; }
+// Forward declaration of `HybridObjectDetectionCameraSpec` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { class HybridObjectDetectionCameraSpec; }
 
 // Include C++ defined types
-
+#include "CameraDetectedObject.hpp"
+#include "CameraDetectionEvent.hpp"
+#include "CameraFacing.hpp"
+#include "CameraRegion.hpp"
+#include "HybridObjectDetectionCameraSpec.hpp"
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 // C++ helpers for Swift
 #include "OnDeviceAI-Swift-Cxx-Bridge.hpp"
@@ -23,7 +41,8 @@
 #include <NitroModules/DateToChronoDate.hpp>
 
 // Forward declarations of Swift defined types
-
+// Forward declaration of `HybridObjectDetectionCameraSpec_cxx` to properly resolve imports.
+namespace OnDeviceAI { class HybridObjectDetectionCameraSpec_cxx; }
 
 // Include Swift defined types
 #if __has_include("OnDeviceAI-Swift.h")

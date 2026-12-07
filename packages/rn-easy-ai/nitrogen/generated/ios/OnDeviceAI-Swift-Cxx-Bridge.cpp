@@ -8,10 +8,42 @@
 #include "OnDeviceAI-Swift-Cxx-Bridge.hpp"
 
 // Include C++ implementation defined types
-
+#include "HybridObjectDetectionCameraSpecSwift.hpp"
+#include "OnDeviceAI-Swift-Cxx-Umbrella.hpp"
+#include <NitroModules/NitroDefines.hpp>
 
 namespace margelo::nitro::ondeviceai::bridge::swift {
 
+  // pragma MARK: std::function<void(const CameraDetectionEvent& /* event */)>
+  Func_void_CameraDetectionEvent create_Func_void_CameraDetectionEvent(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = OnDeviceAI::Func_void_CameraDetectionEvent::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const CameraDetectionEvent& event) mutable -> void {
+      swiftClosure.call(event);
+    };
+  }
   
+  // pragma MARK: std::function<void(const std::string& /* message */)>
+  Func_void_std__string create_Func_void_std__string(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = OnDeviceAI::Func_void_std__string::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](const std::string& message) mutable -> void {
+      swiftClosure.call(message);
+    };
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridObjectDetectionCameraSpec>
+  std::shared_ptr<HybridObjectDetectionCameraSpec> create_std__shared_ptr_HybridObjectDetectionCameraSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    OnDeviceAI::HybridObjectDetectionCameraSpec_cxx swiftPart = OnDeviceAI::HybridObjectDetectionCameraSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::ondeviceai::HybridObjectDetectionCameraSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridObjectDetectionCameraSpec_(std__shared_ptr_HybridObjectDetectionCameraSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::ondeviceai::HybridObjectDetectionCameraSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::ondeviceai::HybridObjectDetectionCameraSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridObjectDetectionCameraSpec\" is not implemented in Swift!");
+    }
+    #endif
+    OnDeviceAI::HybridObjectDetectionCameraSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
 
 } // namespace margelo::nitro::ondeviceai::bridge::swift

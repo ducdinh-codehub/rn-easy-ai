@@ -1,11 +1,15 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
-  "cxxNamespace": ["ondeviceai"],
+  "cxxNamespace": [
+    "ondeviceai"
+  ],
   "ios": {
     "iosModuleName": "OnDeviceAI"
   },
   "android": {
-    "androidNamespace": ["ondeviceai"],
+    "androidNamespace": [
+      "ondeviceai"
+    ],
     "androidCxxLibName": "OnDeviceAI"
   },
   "autolinking": {
@@ -14,7 +18,15 @@
         "language": "c++",
         "implementationClassName": "HybridOnDeviceAI"
       }
+    },
+    "ObjectDetectionCamera": {
+      "ios": {
+        "language": "swift",
+        "implementationClassName": "HybridObjectDetectionCamera"
+      }
     }
   },
-  "ignorePaths": ["**/node_modules"]
+  "ignorePaths": [
+    "**/node_modules"
+  ]
 }
