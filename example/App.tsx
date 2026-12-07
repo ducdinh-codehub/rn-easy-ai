@@ -9,6 +9,7 @@ import {
   KokoroVietnamese,
   ModelManager,
   SpeakerVerifier,
+  imageToTensor,
   runtimeInfo,
   resample,
   saveWav,
@@ -31,6 +32,10 @@ async function installBundledVoices() {
     ModelManager.install(modelId, { 'voice.f32': asset!.localUri! });
   }
 }
+
+// Stored sideways (240x160) with EXIF orientation 6, like a portrait photo from a phone
+// camera. Upright it is 160x240: red on top, blue at the bottom.
+const ROTATED_PHOTO = require('./assets/images/rotated-exif6.jpg');
 
 const seconds = (audio: SpeechAudio) => (audio.samples.length / audio.sampleRate).toFixed(1);
 
@@ -146,6 +151,37 @@ export default function App() {
     verifier.dispose();
   });
 
+  const imageSelfTest = run('Image to tensor', async () => {
+    const [asset] = await Asset.loadAsync(ROTATED_PHOTO);
+    const uri = asset!.localUri!;
+    const expect = (ok: boolean, what: string) => {
+      append(`  ${ok ? '✅' : '❌'} ${what}`);
+      if (!ok) throw new Error(what);
+    };
+
+    // 2x2 RGB, stretched: the top row must be red and the bottom row blue, which only
+    // holds if the EXIF rotation was applied.
+    const small = await imageToTensor(uri, { width: 2, height: 2 });
+    const px = (x: number, y: number) => [0, 1, 2].map((c) => Math.round(small.data[c * 4 + y * 2 + x]! * 255));
+    append(`  shape ${small.shape.join('x')}, source ${small.sourceWidth}x${small.sourceHeight}`);
+    append(`  top-left ${px(0, 0)}, bottom-left ${px(0, 1)}`);
+    expect(small.shape.join() === '1,3,2,2', 'shape is [1, 3, 2, 2]');
+    expect(small.sourceWidth === 160 && small.sourceHeight === 240, 'EXIF rotation: upright size is 160x240');
+    expect(px(0, 0)[0]! > 180 && px(0, 0)[2]! < 80, 'top is red');
+    expect(px(0, 1)[2]! > 180 && px(0, 1)[0]! < 80, 'bottom is blue');
+
+    // Letterbox into 64x64: 160x240 scales to 43x64, centered with 10 px borders left and right.
+    const boxed = await imageToTensor(uri, { width: 64, height: 64, fit: 'contain', color: 'gray', padValue: 255 });
+    append(`  contain: offset ${boxed.offsetX},${boxed.offsetY} scale ${boxed.scaleX.toFixed(3)}`);
+    expect(boxed.shape.join() === '1,1,64,64', 'gray contain shape is [1, 1, 64, 64]');
+    expect(boxed.offsetX === 10 && boxed.offsetY === 0, 'letterbox offset is 10, 0');
+    expect(boxed.data[0]! > 0.99 && boxed.data[32 * 64 + 32]! < 0.5, 'border is white, image is dark');
+
+    const started = Date.now();
+    await imageToTensor(uri, { width: 640, height: 640, mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225] });
+    append(`  640x640 normalized in ${Date.now() - started} ms`);
+  });
+
   // The user picks a model, it downloads once, then everything runs offline.
   const chat = (model: LlmModelId) =>
     run(`LLM ${model}`, async () => {
@@ -165,6 +201,7 @@ export default function App() {
     (async () => {
       console.log('[selftest] start v4');
       await showRuntime();
+      await imageSelfTest();
       await speak();
       await speakerSelfTest();
       console.log('[selftest] done');
@@ -182,6 +219,7 @@ export default function App() {
         <Button title="Speak (Kokoro EN)" onPress={speakEnglish} disabled={busy} />
         <Button title="Play last" onPress={() => player.play()} disabled={busy || !lastWav} />
         <Button title="Speaker self-test" onPress={speakerSelfTest} disabled={busy} />
+        <Button title="Image self-test" onPress={imageSelfTest} disabled={busy} />
         <Button title="LLM Lite (0.5B, 491 MB)" onPress={chat('qwen2.5-0.5b')} disabled={busy} />
         <Button title="LLM Standard (1.5B, 1.1 GB)" onPress={chat('qwen2.5-1.5b')} disabled={busy} />
       </View>

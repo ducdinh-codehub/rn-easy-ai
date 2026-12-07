@@ -5,8 +5,13 @@ export { BUILT_IN_MODELS, KOKORO_VI_VOICES, type ModelFile, type ModelSpec, type
 export { OnDeviceAIError, type OnDeviceAIErrorCode } from './core/errors';
 export { loadOnnxModel, memoryInfo, runtimeInfo, type RuntimeInfo } from './core/runtime';
 export { tensor, asFloat32, asInt64, output, type TypedArray } from './core/tensor';
+export { imageToTensor, toImageCoords, type ImageTensorData } from './core/image';
 export type {
   ExecutionProvider,
+  ImageColor,
+  ImageFit,
+  ImageLayout,
+  ImageTensorOptions,
   MemoryInfo,
   NamedTensor,
   OnnxSession,

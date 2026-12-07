@@ -21,6 +21,7 @@ add_library(${PACKAGE_NAME} SHARED
         ../cpp/HybridOnnxSession.cpp
         ../cpp/HybridSpeakerEmbedder.cpp
         ../cpp/HybridOfflineTts.cpp
+        ../cpp/ImageDecoder.cpp
 )
 
 # Add Nitrogen specs
