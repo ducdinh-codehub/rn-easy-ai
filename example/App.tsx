@@ -1,6 +1,6 @@
 import { Asset } from 'expo-asset';
 import { useAudioPlayer } from 'expo-audio';
-import { File } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Button, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -16,6 +16,7 @@ import {
   type SpeechAudio,
 } from 'rn-easy-ai';
 import { LocalLLM, type LlmModelId } from 'rn-easy-ai/llm';
+import { ObjectDetector } from 'rn-easy-ai/vision';
 
 // The demo bundles two voices so they work offline from the first launch. Other voices
 // download automatically when first used.
@@ -36,6 +37,9 @@ async function installBundledVoices() {
 // Stored sideways (240x160) with EXIF orientation 6, like a portrait photo from a phone
 // camera. Upright it is 160x240: red on top, blue at the bottom.
 const ROTATED_PHOTO = require('./assets/images/rotated-exif6.jpg');
+
+// COCO val2017 #39769: two cats on a couch with two remotes.
+const CATS_PHOTO_URL = 'http://images.cocodataset.org/val2017/000000039769.jpg';
 
 const seconds = (audio: SpeechAudio) => (audio.samples.length / audio.sampleRate).toFixed(1);
 
@@ -182,6 +186,20 @@ export default function App() {
     append(`  640x640 normalized in ${Date.now() - started} ms`);
   });
 
+  const detectObjects = run('Object detection', async () => {
+    const photo = await File.downloadFileAsync(CATS_PHOTO_URL, new File(Paths.cache, 'cats.jpg'), { idempotent: true });
+    const detector = await ObjectDetector.load('dfine-n-coco', { onProgress: logProgress('model') });
+    const started = Date.now();
+    const objects = await detector.detect(photo.uri);
+    append(`  ${objects.length} objects in ${Date.now() - started} ms`);
+    for (const o of objects) {
+      const { x, y, width, height } = o.box;
+      append(`  ${o.label} ${o.score.toFixed(2)} at ${[x, y, width, height].map(Math.round).join(', ')}`);
+    }
+    detector.dispose();
+    if (objects.filter((o) => o.label === 'cat').length < 2) throw new Error('Expected two cats');
+  });
+
   // The user picks a model, it downloads once, then everything runs offline.
   const chat = (model: LlmModelId) =>
     run(`LLM ${model}`, async () => {
@@ -220,6 +238,7 @@ export default function App() {
         <Button title="Play last" onPress={() => player.play()} disabled={busy || !lastWav} />
         <Button title="Speaker self-test" onPress={speakerSelfTest} disabled={busy} />
         <Button title="Image self-test" onPress={imageSelfTest} disabled={busy} />
+        <Button title="Detect objects (D-FINE-N, 16 MB)" onPress={detectObjects} disabled={busy} />
         <Button title="LLM Lite (0.5B, 491 MB)" onPress={chat('qwen2.5-0.5b')} disabled={busy} />
         <Button title="LLM Standard (1.5B, 1.1 GB)" onPress={chat('qwen2.5-1.5b')} disabled={busy} />
       </View>
