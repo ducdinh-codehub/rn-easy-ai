@@ -164,9 +164,9 @@ HybridOnDeviceAI::createKokoroTts(const KokoroTtsConfig& config) {
       });
 }
 
-std::shared_ptr<Promise<ImageTensor>>
-HybridOnDeviceAI::imageToTensor(const std::string& path, const ImageTensorOptions& options) {
-  std::string file = toFsPath(path);
+namespace {
+
+image::Options toDecodeOptions(const ImageTensorOptions& options) {
   image::Options decode;
   if (options.width) decode.width = static_cast<int>(*options.width);
   if (options.height) decode.height = static_cast<int>(*options.height);
@@ -179,16 +179,41 @@ HybridOnDeviceAI::imageToTensor(const std::string& path, const ImageTensorOption
   if (options.mean) decode.mean.assign(options.mean->begin(), options.mean->end());
   if (options.std) decode.std.assign(options.std->begin(), options.std->end());
   decode.padValue = static_cast<float>(options.padValue.value_or(0));
+  return decode;
+}
 
-  return Promise<ImageTensor>::async([file, decode]() -> ImageTensor {
-    image::Result result = image::fromFile(file, decode);
-    size_t bytes = result.data.size() * sizeof(float);
-    auto data = ArrayBuffer::allocate(bytes);
-    std::memcpy(data->data(), result.data.data(), bytes);
-    std::vector<double> shape(result.shape.begin(), result.shape.end());
-    return ImageTensor(data, std::move(shape), result.sourceWidth, result.sourceHeight, result.scaleX,
-                       result.scaleY, result.offsetX, result.offsetY);
-  });
+ImageTensor toImageTensor(const image::Result& result) {
+  size_t bytes = result.data.size() * sizeof(float);
+  auto data = ArrayBuffer::allocate(bytes);
+  std::memcpy(data->data(), result.data.data(), bytes);
+  std::vector<double> shape(result.shape.begin(), result.shape.end());
+  return ImageTensor(data, std::move(shape), result.sourceWidth, result.sourceHeight, result.scaleX, result.scaleY,
+                     result.offsetX, result.offsetY);
+}
+
+} // namespace
+
+std::shared_ptr<Promise<ImageTensor>>
+HybridOnDeviceAI::imageToTensor(const std::string& path, const ImageTensorOptions& options) {
+  std::string file = toFsPath(path);
+  image::Options decode = toDecodeOptions(options);
+  return Promise<ImageTensor>::async(
+      [file, decode]() -> ImageTensor { return toImageTensor(image::fromFile(file, decode)); });
+}
+
+ImageTensor HybridOnDeviceAI::pixelsToTensor(const std::shared_ptr<ArrayBuffer>& pixels, const PixelsInfo& info,
+                                             const ImageTensorOptions& options) {
+  image::PixelsInfo in;
+  in.width = static_cast<int>(info.width);
+  in.height = static_cast<int>(info.height);
+  in.bytesPerRow = static_cast<size_t>(info.bytesPerRow.value_or(0));
+  in.format = info.format == PixelFormat::RGB    ? image::PixelFormat::RGB
+              : info.format == PixelFormat::BGRA ? image::PixelFormat::BGRA
+                                                 : image::PixelFormat::RGBA;
+  in.rotation = static_cast<int>(info.rotation.value_or(0));
+  in.mirror = info.mirror.value_or(false);
+  // Synchronous: the buffer (often a camera frame owned by another library) is only read here.
+  return toImageTensor(image::fromPixels(pixels->data(), pixels->size(), in, toDecodeOptions(options)));
 }
 
 } // namespace margelo::nitro::ondeviceai

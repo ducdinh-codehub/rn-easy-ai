@@ -23,6 +23,8 @@ public:
   createKokoroTts(const KokoroTtsConfig& config) override;
   std::shared_ptr<Promise<ImageTensor>>
   imageToTensor(const std::string& path, const ImageTensorOptions& options) override;
+  ImageTensor pixelsToTensor(const std::shared_ptr<ArrayBuffer>& pixels, const PixelsInfo& info,
+                             const ImageTensorOptions& options) override;
 };
 
 } // namespace margelo::nitro::ondeviceai

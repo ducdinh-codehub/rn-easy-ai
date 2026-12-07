@@ -44,11 +44,29 @@ struct Result {
   double offsetY;
 };
 
+enum class PixelFormat { RGB, RGBA, BGRA };
+
+/** Raw 8-bit pixels, e.g. a camera frame. */
+struct PixelsInfo {
+  int width;
+  int height;
+  /** Bytes from one row to the next, including padding. 0 means no padding. */
+  size_t bytesPerRow = 0;
+  PixelFormat format = PixelFormat::RGBA;
+  /** Degrees (0, 90, 180, 270) to rotate clockwise to make the image upright. */
+  int rotation = 0;
+  /** Flip horizontally after rotating, e.g. for a front camera. */
+  bool mirror = false;
+};
+
 /** EXIF orientation (1-8) of a JPEG, or 1 when there is none. */
 int exifOrientation(const uint8_t* bytes, size_t size);
 
 /** Decodes an encoded image held in memory. Throws `std::runtime_error` on failure. */
 Result fromEncoded(const uint8_t* bytes, size_t size, const Options& options);
+
+/** Processes raw pixels that are already in memory. Doesn't keep a reference to `data`. */
+Result fromPixels(const uint8_t* data, size_t size, const PixelsInfo& info, const Options& options);
 
 /** Reads and decodes an image file. Throws `std::runtime_error` on failure. */
 Result fromFile(const std::string& path, const Options& options);

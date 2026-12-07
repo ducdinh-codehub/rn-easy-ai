@@ -142,6 +142,22 @@ export interface ImageTensor {
   offsetY: number;
 }
 
+/** Byte order of raw 8-bit pixels. iOS camera frames are usually `bgra`, Android `rgba`. */
+export type PixelFormat = 'rgb' | 'rgba' | 'bgra';
+
+/** Describes raw pixels in memory, e.g. a camera frame. */
+export interface PixelsInfo {
+  width: number;
+  height: number;
+  /** Bytes from one row to the next, including padding. Defaults to `width` x bytes per pixel. */
+  bytesPerRow?: number;
+  format: PixelFormat;
+  /** Degrees (0, 90, 180 or 270) to rotate clockwise to make the image upright. Defaults to 0. */
+  rotation?: number;
+  /** Flip horizontally after rotating, e.g. for a front camera. */
+  mirror?: boolean;
+}
+
 export interface MemoryInfo {
   /** Physical RAM of the device, in bytes. */
   totalBytes: number;
@@ -167,4 +183,9 @@ export interface OnDeviceAI
   createKokoroTts(config: KokoroTtsConfig): Promise<OfflineTts>;
   /** Decodes a JPEG, PNG or BMP file, applies its EXIF rotation, resizes and normalizes it. */
   imageToTensor(path: string, options: ImageTensorOptions): Promise<ImageTensor>;
+  /**
+   * Same as `imageToTensor`, for raw pixels already in memory (e.g. a camera frame).
+   * Runs on the calling thread, so it can be used inside a frame processor.
+   */
+  pixelsToTensor(pixels: ArrayBuffer, info: PixelsInfo, options: ImageTensorOptions): ImageTensor;
 }

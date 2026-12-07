@@ -33,6 +33,8 @@ namespace margelo::nitro::ondeviceai { struct KokoroTtsConfig; }
 namespace margelo::nitro::ondeviceai { struct ImageTensor; }
 // Forward declaration of `ImageTensorOptions` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { struct ImageTensorOptions; }
+// Forward declaration of `PixelsInfo` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct PixelsInfo; }
 
 #include <string>
 #include "ExecutionProvider.hpp"
@@ -48,6 +50,8 @@ namespace margelo::nitro::ondeviceai { struct ImageTensorOptions; }
 #include "KokoroTtsConfig.hpp"
 #include "ImageTensor.hpp"
 #include "ImageTensorOptions.hpp"
+#include <NitroModules/ArrayBuffer.hpp>
+#include "PixelsInfo.hpp"
 
 namespace margelo::nitro::ondeviceai {
 
@@ -88,6 +92,7 @@ namespace margelo::nitro::ondeviceai {
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createVitsTts(const VitsTtsConfig& config) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createKokoroTts(const KokoroTtsConfig& config) = 0;
       virtual std::shared_ptr<Promise<ImageTensor>> imageToTensor(const std::string& path, const ImageTensorOptions& options) = 0;
+      virtual ImageTensor pixelsToTensor(const std::shared_ptr<ArrayBuffer>& pixels, const PixelsInfo& info, const ImageTensorOptions& options) = 0;
 
     protected:
       // Hybrid Setup
