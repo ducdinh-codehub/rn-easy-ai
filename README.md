@@ -497,6 +497,40 @@ session.dispose();
   Check which ones are available with `runtimeInfo().availableProviders`.
 - Supported tensor types: `float32`, `float16`, `int64`, `int32`, `int8`, `uint8`, `bool`.
 
+### Images as input
+
+`imageToTensor` turns a photo into the `float32` tensor a vision model expects. It decodes
+JPEG, PNG or BMP, turns the image upright using its EXIF orientation (photos from a phone
+camera are often stored sideways), resizes it and normalizes it, all on a background thread.
+
+```ts
+import { imageToTensor, loadOnnxModel, tensor, toImageCoords } from 'rn-easy-ai';
+
+const img = await imageToTensor(photoUri, {
+  width: 640,
+  height: 640,
+  fit: 'contain', // keep the aspect ratio and pad the borders ('stretch' is the default)
+  mean: [0.485, 0.456, 0.406], // ImageNet values; use what your model was trained with
+  std: [0.229, 0.224, 0.225],
+});
+const outputs = await session.run([tensor('images', 'float32', img.data, img.shape)]);
+
+// Map a point the model returned (in 640×640 tensor pixels) back onto the photo.
+const corner = toImageCoords(img, 120, 300);
+```
+
+| Option | Default | |
+|---|---|---|
+| `width`, `height` | — | Output size. Set one and the other follows the aspect ratio |
+| `fit` | `'stretch'` | `'contain'` keeps the aspect ratio and pads with `padValue` (0–255) |
+| `layout` | `'nchw'` | `[1, C, H, W]`. `'nhwc'` gives `[1, H, W, C]` |
+| `color` | `'rgb'` | `'bgr'`, or `'gray'` for one channel |
+| `mean`, `std` | 0, 1 | Each value becomes `(pixel / 255 - mean) / std`. Pass 1 value or 1 per channel |
+
+Resizing matches PIL's bilinear filter, which most PyTorch training pipelines use. Pass a
+local path or `file://` URI: copy `content://` (Android) or `ph://` (iOS photo library) images
+to a file first. HEIC and WebP are not supported yet, so ask your photo picker for JPEG.
+
 ---
 
 ## Models
@@ -686,6 +720,6 @@ and Android.
 
 MIT
 
-Bundled headers: ONNX Runtime (MIT) and sherpa-onnx (Apache-2.0). The OCR model comes from
+Bundled headers: ONNX Runtime (MIT), sherpa-onnx (Apache-2.0) and stb_image (MIT or public domain). The OCR model comes from
 EasyOCR (Apache-2.0). Each model has its own
 license, which you can see with `ModelManager.list()`.

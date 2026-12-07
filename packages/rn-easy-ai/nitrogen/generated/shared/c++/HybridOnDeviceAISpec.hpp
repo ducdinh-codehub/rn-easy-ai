@@ -29,6 +29,10 @@ namespace margelo::nitro::ondeviceai { class HybridOfflineTtsSpec; }
 namespace margelo::nitro::ondeviceai { struct VitsTtsConfig; }
 // Forward declaration of `KokoroTtsConfig` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { struct KokoroTtsConfig; }
+// Forward declaration of `ImageTensor` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct ImageTensor; }
+// Forward declaration of `ImageTensorOptions` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct ImageTensorOptions; }
 
 #include <string>
 #include "ExecutionProvider.hpp"
@@ -42,6 +46,8 @@ namespace margelo::nitro::ondeviceai { struct KokoroTtsConfig; }
 #include "HybridOfflineTtsSpec.hpp"
 #include "VitsTtsConfig.hpp"
 #include "KokoroTtsConfig.hpp"
+#include "ImageTensor.hpp"
+#include "ImageTensorOptions.hpp"
 
 namespace margelo::nitro::ondeviceai {
 
@@ -81,6 +87,7 @@ namespace margelo::nitro::ondeviceai {
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>> createSpeakerEmbedder(const std::string& modelPath, double threads) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createVitsTts(const VitsTtsConfig& config) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createKokoroTts(const KokoroTtsConfig& config) = 0;
+      virtual std::shared_ptr<Promise<ImageTensor>> imageToTensor(const std::string& path, const ImageTensorOptions& options) = 0;
 
     protected:
       // Hybrid Setup

@@ -104,6 +104,44 @@ export interface OfflineTts
   generate(text: string, speakerId: number, speed: number): Promise<GeneratedAudio>;
 }
 
+export type ImageFit = 'stretch' | 'contain';
+export type ImageLayout = 'nchw' | 'nhwc';
+export type ImageColor = 'rgb' | 'bgr' | 'gray';
+
+export interface ImageTensorOptions {
+  /** Output width. When only width or height is set, the other keeps the image's aspect ratio. */
+  width?: number;
+  height?: number;
+  /**
+   * `stretch` (default) fills the output and may distort the image. `contain` keeps the
+   * aspect ratio and pads the borders with `padValue`.
+   */
+  fit?: ImageFit;
+  /** `nchw` (default) gives shape `[1, C, H, W]`, `nhwc` gives `[1, H, W, C]`. */
+  layout?: ImageLayout;
+  /** Channel order. `gray` gives one channel. Defaults to `rgb`. */
+  color?: ImageColor;
+  /** Each value becomes `(pixel / 255 - mean) / std`. Pass 1 value or 1 per channel. */
+  mean?: number[];
+  std?: number[];
+  /** Pixel value (0-255) for the borders added by `contain`. Defaults to 0 (black). */
+  padValue?: number;
+}
+
+export interface ImageTensor {
+  /** float32 values. */
+  data: ArrayBuffer;
+  shape: number[];
+  /** Image size after applying its EXIF rotation, before resizing. */
+  sourceWidth: number;
+  sourceHeight: number;
+  /** Maps image coordinates to tensor coordinates: `x * scaleX + offsetX`. */
+  scaleX: number;
+  scaleY: number;
+  offsetX: number;
+  offsetY: number;
+}
+
 export interface MemoryInfo {
   /** Physical RAM of the device, in bytes. */
   totalBytes: number;
@@ -127,4 +165,6 @@ export interface OnDeviceAI
   createSpeakerEmbedder(modelPath: string, threads: number): Promise<SpeakerEmbedder>;
   createVitsTts(config: VitsTtsConfig): Promise<OfflineTts>;
   createKokoroTts(config: KokoroTtsConfig): Promise<OfflineTts>;
+  /** Decodes a JPEG, PNG or BMP file, applies its EXIF rotation, resizes and normalizes it. */
+  imageToTensor(path: string, options: ImageTensorOptions): Promise<ImageTensor>;
 }

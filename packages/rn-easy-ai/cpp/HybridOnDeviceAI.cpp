@@ -3,8 +3,10 @@
 #include "HybridOfflineTts.hpp"
 #include "HybridOnnxSession.hpp"
 #include "HybridSpeakerEmbedder.hpp"
+#include "ImageDecoder.hpp"
 #include "OrtShared.hpp"
 
+#include <NitroModules/ArrayBuffer.hpp>
 #include <NitroModules/Promise.hpp>
 #include <algorithm>
 #include <cstring>
@@ -160,6 +162,33 @@ HybridOnDeviceAI::createKokoroTts(const KokoroTtsConfig& config) {
         if (tts == nullptr) throw std::runtime_error("Could not load Kokoro model: " + model);
         return std::make_shared<HybridOfflineTts>(tts);
       });
+}
+
+std::shared_ptr<Promise<ImageTensor>>
+HybridOnDeviceAI::imageToTensor(const std::string& path, const ImageTensorOptions& options) {
+  std::string file = toFsPath(path);
+  image::Options decode;
+  if (options.width) decode.width = static_cast<int>(*options.width);
+  if (options.height) decode.height = static_cast<int>(*options.height);
+  decode.fit = options.fit == ImageFit::CONTAIN ? image::Fit::Contain : image::Fit::Stretch;
+  decode.layout = options.layout == ImageLayout::NHWC ? image::Layout::NHWC : image::Layout::NCHW;
+  ImageColor color = options.color.value_or(ImageColor::RGB);
+  decode.color = color == ImageColor::GRAY ? image::Color::Gray
+                 : color == ImageColor::BGR ? image::Color::BGR
+                                            : image::Color::RGB;
+  if (options.mean) decode.mean.assign(options.mean->begin(), options.mean->end());
+  if (options.std) decode.std.assign(options.std->begin(), options.std->end());
+  decode.padValue = static_cast<float>(options.padValue.value_or(0));
+
+  return Promise<ImageTensor>::async([file, decode]() -> ImageTensor {
+    image::Result result = image::fromFile(file, decode);
+    size_t bytes = result.data.size() * sizeof(float);
+    auto data = ArrayBuffer::allocate(bytes);
+    std::memcpy(data->data(), result.data.data(), bytes);
+    std::vector<double> shape(result.shape.begin(), result.shape.end());
+    return ImageTensor(data, std::move(shape), result.sourceWidth, result.sourceHeight, result.scaleX,
+                       result.scaleY, result.offsetX, result.offsetY);
+  });
 }
 
 } // namespace margelo::nitro::ondeviceai
