@@ -374,6 +374,9 @@ detector.dispose();
 - Boxes are in pixels of the upright photo. EXIF rotation from the camera is already applied.
 - `threshold` (default 0.5) drops weak results. `labels: ['person', 'car']` keeps only those
   classes, and `maxResults` limits how many come back.
+- `detector.detectPixels(buffer, info)` does the same for raw pixels, such as a camera
+  frame, synchronously on the calling thread (see `pixelsToTensor` under
+  [Images as input](#images-as-input)).
 - Load the detector once and reuse it. Pass `providers: ['coreml']` (iOS) or `['nnapi']`
   (Android) to `load` to try the phone's neural hardware; CPU is the fallback.
 
@@ -573,6 +576,22 @@ const corner = toImageCoords(img, 120, 300);
 | `layout` | `'nchw'` | `[1, C, H, W]`. `'nhwc'` gives `[1, H, W, C]` |
 | `color` | `'rgb'` | `'bgr'`, or `'gray'` for one channel |
 | `mean`, `std` | 0, 1 | Each value becomes `(pixel / 255 - mean) / std`. Pass 1 value or 1 per channel |
+
+**Raw pixels**, such as a camera frame, go through `pixelsToTensor` instead. It takes 8-bit
+`rgb`, `rgba` or `bgra` pixels (with optional row padding), turns them upright and runs
+synchronously, so it can be called from a frame processor. A 1280×720 frame takes a few
+milliseconds:
+
+```ts
+const img = pixelsToTensor(
+  frameBuffer,
+  { width: 1280, height: 720, bytesPerRow: 5120, format: 'bgra', rotation: 90 },
+  { width: 640, height: 640 },
+);
+```
+
+`rotation` is how far the pixels must turn clockwise to be upright (0, 90, 180 or 270), and
+`mirror: true` flips them, for a front camera.
 
 Resizing matches PIL's bilinear filter, which most PyTorch training pipelines use. Pass a
 local path or `file://` URI: copy `content://` (Android) or `ph://` (iOS photo library) images

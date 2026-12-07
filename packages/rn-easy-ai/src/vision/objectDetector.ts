@@ -1,10 +1,10 @@
 import { OnDeviceAIError } from '../core/errors';
-import { imageToTensor } from '../core/image';
+import { imageToTensor, pixelsToTensor, type ImageTensorData } from '../core/image';
 import { ModelManager, type DownloadProgress } from '../core/modelManager';
 import { DETECTION_MODELS, type DetectionModelSpec } from '../core/models';
 import { loadOnnxModel } from '../core/runtime';
 import { asFloat32, asInt64, output, tensor } from '../core/tensor';
-import type { ExecutionProvider, OnnxSession } from '../specs/OnDeviceAI.nitro';
+import type { ExecutionProvider, NamedTensor, OnnxSession, PixelsInfo } from '../specs/OnDeviceAI.nitro';
 import { COCO_LABELS } from './labels';
 
 export type DetectionModelId = 'dfine-n-coco';
@@ -127,14 +127,41 @@ export class ObjectDetector {
    * in pixels of the upright photo (after its EXIF rotation).
    */
   async detect(imagePath: string, options: DetectOptions = {}): Promise<Detection[]> {
-    const session = this.session;
-    if (!session) throw new Error('ObjectDetector was disposed.');
+    const session = this.open();
     const size = this.model.inputSize;
     const img = await imageToTensor(imagePath, { width: size, height: size });
-    const outputs = await session.run([
+    return this.parse(await session.run(this.inputs(img)), img, options);
+  }
+
+  /**
+   * Finds objects in raw pixels, such as a camera frame, on the calling thread. Boxes are in
+   * pixels of the upright image (after `info.rotation`).
+   *
+   * ```ts
+   * const objects = detector.detectPixels(buffer, { width: 1280, height: 720, format: 'bgra', rotation: 90 });
+   * ```
+   */
+  detectPixels(pixels: ArrayBuffer, info: PixelsInfo, options: DetectOptions = {}): Detection[] {
+    const session = this.open();
+    const size = this.model.inputSize;
+    const img = pixelsToTensor(pixels, info, { width: size, height: size });
+    return this.parse(session.runSync(this.inputs(img)), img, options);
+  }
+
+  private open(): OnnxSession {
+    if (!this.session) throw new Error('ObjectDetector was disposed.');
+    return this.session;
+  }
+
+  /** The model's inputs: the 640x640 image and the upright size to scale boxes to. */
+  private inputs(img: ImageTensorData): NamedTensor[] {
+    return [
       tensor('images', 'float32', img.data, img.shape),
       tensor('orig_target_sizes', 'int64', BigInt64Array.of(BigInt(img.sourceWidth), BigInt(img.sourceHeight)), [1, 2]),
-    ]);
+    ];
+  }
+
+  private parse(outputs: NamedTensor[], img: ImageTensorData, options: DetectOptions): Detection[] {
     const raw = {
       labels: asInt64(output(outputs, 'labels')),
       boxes: asFloat32(output(outputs, 'boxes')),

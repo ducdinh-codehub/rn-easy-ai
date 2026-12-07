@@ -107,22 +107,32 @@ Weights resampleWeights(int inSize, int outSize) {
   return w;
 }
 
-/** Resizes 3-channel 8-bit pixels to `outW` x `outH` floats in 0-255, keeping 3 channels. */
-std::vector<float> resize(const uint8_t* pixels, int inW, int inH, int outW, int outH) {
+/** 8-bit pixels in memory: any channel order, any row padding. */
+struct Pixels {
+  const uint8_t* data;
+  int width;
+  int height;
+  size_t bytesPerRow;
+  int bytesPerPixel;
+  int r, g, b; // byte offset of each channel within a pixel
+};
+
+/** Resizes pixels to `outW` x `outH` RGB floats in 0-255. */
+std::vector<float> resize(const Pixels& in, int outW, int outH) {
   // Horizontal pass first: it shrinks every row before the vertical pass touches them.
-  Weights wx = resampleWeights(inW, outW);
-  std::vector<float> rows(static_cast<size_t>(inH) * outW * 3);
-  for (int y = 0; y < inH; y++) {
-    const uint8_t* src = pixels + static_cast<size_t>(y) * inW * 3;
+  Weights wx = resampleWeights(in.width, outW);
+  std::vector<float> rows(static_cast<size_t>(in.height) * outW * 3);
+  for (int y = 0; y < in.height; y++) {
+    const uint8_t* src = in.data + static_cast<size_t>(y) * in.bytesPerRow;
     float* dst = &rows[static_cast<size_t>(y) * outW * 3];
     for (int x = 0; x < outW; x++) {
       const float* weights = &wx.values[static_cast<size_t>(x) * wx.maxCount];
       float r = 0, g = 0, b = 0;
       for (int k = 0; k < wx.count[x]; k++) {
-        const uint8_t* p = src + static_cast<size_t>(wx.first[x] + k) * 3;
-        r += p[0] * weights[k];
-        g += p[1] * weights[k];
-        b += p[2] * weights[k];
+        const uint8_t* p = src + static_cast<size_t>(wx.first[x] + k) * in.bytesPerPixel;
+        r += p[in.r] * weights[k];
+        g += p[in.g] * weights[k];
+        b += p[in.b] * weights[k];
       }
       dst[x * 3] = r;
       dst[x * 3 + 1] = g;
@@ -130,7 +140,7 @@ std::vector<float> resize(const uint8_t* pixels, int inW, int inH, int outW, int
     }
   }
 
-  Weights wy = resampleWeights(inH, outH);
+  Weights wy = resampleWeights(in.height, outH);
   std::vector<float> out(static_cast<size_t>(outH) * outW * 3, 0.0f);
   size_t rowSize = static_cast<size_t>(outW) * 3;
   for (int y = 0; y < outH; y++) {
@@ -199,18 +209,15 @@ int exifOrientation(const uint8_t* bytes, size_t size) {
   return 1;
 }
 
-Result fromEncoded(const uint8_t* bytes, size_t size, const Options& options) {
+namespace {
+
+/**
+ * The shared pipeline: resize in the stored orientation, then rotate (EXIF `orientation`),
+ * pad and normalize while writing the tensor.
+ */
+Result process(const Pixels& pixels, int orientation, const Options& options) {
   if (!options.width && !options.height) throw std::invalid_argument("Set width, height or both.");
-
-  int storedW = 0, storedH = 0, channelsInFile = 0;
-  std::unique_ptr<uint8_t, decltype(&stbi_image_free)> pixels(
-      stbi_load_from_memory(bytes, static_cast<int>(size), &storedW, &storedH, &channelsInFile, 3), stbi_image_free);
-  if (!pixels) {
-    throw std::runtime_error(std::string("Could not decode the image (JPEG, PNG and BMP are supported): ") +
-                             stbi_failure_reason());
-  }
-
-  int orientation = exifOrientation(bytes, size);
+  int storedW = pixels.width, storedH = pixels.height;
   bool swapsSides = orientation >= 5;
   int uprightW = swapsSides ? storedH : storedW;
   int uprightH = swapsSides ? storedW : storedH;
@@ -235,8 +242,7 @@ Result fromEncoded(const uint8_t* bytes, size_t size, const Options& options) {
   // Resize in the stored orientation, then rotate the small result while writing the tensor.
   int resizedW = swapsSides ? contentH : contentW;
   int resizedH = swapsSides ? contentW : contentH;
-  std::vector<float> resized = resize(pixels.get(), storedW, storedH, resizedW, resizedH);
-  pixels.reset();
+  std::vector<float> resized = resize(pixels, resizedW, resizedH);
 
   int channels = options.color == Color::Gray ? 1 : 3;
   std::vector<float> mean = perChannel(options.mean, channels, 0.0f, "mean");
@@ -292,6 +298,53 @@ Result fromEncoded(const uint8_t* bytes, size_t size, const Options& options) {
     }
   }
   return result;
+}
+
+} // namespace
+
+Result fromEncoded(const uint8_t* bytes, size_t size, const Options& options) {
+  if (!options.width && !options.height) throw std::invalid_argument("Set width, height or both.");
+  int width = 0, height = 0, channelsInFile = 0;
+  std::unique_ptr<uint8_t, decltype(&stbi_image_free)> decoded(
+      stbi_load_from_memory(bytes, static_cast<int>(size), &width, &height, &channelsInFile, 3), stbi_image_free);
+  if (!decoded) {
+    throw std::runtime_error(std::string("Could not decode the image (JPEG, PNG and BMP are supported): ") +
+                             stbi_failure_reason());
+  }
+  Pixels pixels{decoded.get(), width, height, static_cast<size_t>(width) * 3, 3, 0, 1, 2};
+  return process(pixels, exifOrientation(bytes, size), options);
+}
+
+Result fromPixels(const uint8_t* data, size_t size, const PixelsInfo& info, const Options& options) {
+  if (info.width < 1 || info.height < 1) throw std::invalid_argument("Pixel width and height must be positive.");
+  int bytesPerPixel = info.format == PixelFormat::RGB ? 3 : 4;
+  size_t rowBytes = static_cast<size_t>(info.width) * bytesPerPixel;
+  size_t bytesPerRow = info.bytesPerRow > 0 ? info.bytesPerRow : rowBytes;
+  if (bytesPerRow < rowBytes) {
+    throw std::invalid_argument("bytesPerRow (" + std::to_string(bytesPerRow) + ") is smaller than width x " +
+                                std::to_string(bytesPerPixel) + " bytes.");
+  }
+  size_t needed = bytesPerRow * (info.height - 1) + rowBytes;
+  if (size < needed) {
+    throw std::invalid_argument("Pixel buffer has " + std::to_string(size) + " bytes, but " +
+                                std::to_string(info.width) + "x" + std::to_string(info.height) + " needs " +
+                                std::to_string(needed) + ".");
+  }
+
+  Pixels pixels{data, info.width, info.height, bytesPerRow, bytesPerPixel, 0, 1, 2};
+  if (info.format == PixelFormat::BGRA) pixels = {data, info.width, info.height, bytesPerRow, 4, 2, 1, 0};
+
+  // Rotation (clockwise, to make the image upright) and mirroring, as an EXIF orientation.
+  int orientation;
+  switch (info.rotation) {
+    case 0: orientation = info.mirror ? 2 : 1; break;
+    case 90: orientation = info.mirror ? 5 : 6; break;
+    case 180: orientation = info.mirror ? 4 : 3; break;
+    case 270: orientation = info.mirror ? 7 : 8; break;
+    default:
+      throw std::invalid_argument("rotation must be 0, 90, 180 or 270, got " + std::to_string(info.rotation) + ".");
+  }
+  return process(pixels, orientation, options);
 }
 
 Result fromFile(const std::string& path, const Options& options) {

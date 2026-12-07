@@ -4,12 +4,14 @@ const mocks = vi.hoisted(() => ({
   ensure: vi.fn(),
   loadOnnxModel: vi.fn(),
   imageToTensor: vi.fn(),
+  pixelsToTensor: vi.fn(),
   run: vi.fn(),
+  runSync: vi.fn(),
   dispose: vi.fn(),
 }));
 vi.mock('../core/modelManager', () => ({ ModelManager: { ensure: mocks.ensure } }));
 vi.mock('../core/runtime', () => ({ loadOnnxModel: mocks.loadOnnxModel }));
-vi.mock('../core/image', () => ({ imageToTensor: mocks.imageToTensor }));
+vi.mock('../core/image', () => ({ imageToTensor: mocks.imageToTensor, pixelsToTensor: mocks.pixelsToTensor }));
 
 const { ObjectDetector, parseDetections, COCO_LABELS } = await import('../vision');
 const { BUILT_IN_MODELS } = await import('../core/models');
@@ -61,19 +63,18 @@ describe('ObjectDetector', () => {
   beforeEach(() => {
     Object.values(mocks).forEach((m) => m.mockReset());
     mocks.ensure.mockResolvedValue('file:///models/dfine-n-coco/model.onnx');
-    mocks.loadOnnxModel.mockResolvedValue({ run: mocks.run, dispose: mocks.dispose });
-    mocks.imageToTensor.mockResolvedValue({
-      data: new Float32Array(3 * 640 * 640),
-      shape: [1, 3, 640, 640],
-      sourceWidth: 640,
-      sourceHeight: 480,
-    });
+    mocks.loadOnnxModel.mockResolvedValue({ run: mocks.run, runSync: mocks.runSync, dispose: mocks.dispose });
+    const img = { data: new Float32Array(3 * 640 * 640), shape: [1, 3, 640, 640], sourceWidth: 640, sourceHeight: 480 };
+    mocks.imageToTensor.mockResolvedValue(img);
+    mocks.pixelsToTensor.mockReturnValue(img);
     const f32 = (a: number[]) => new Float32Array(a).buffer;
-    mocks.run.mockResolvedValue([
+    const outputs = [
       { name: 'labels', type: 'int64', shape: [1, 3], data: BigInt64Array.from(raw.labels).buffer },
       { name: 'boxes', type: 'float32', shape: [1, 3, 4], data: f32(raw.boxes) },
       { name: 'scores', type: 'float32', shape: [1, 3], data: f32(raw.scores) },
-    ]);
+    ];
+    mocks.run.mockResolvedValue(outputs);
+    mocks.runSync.mockReturnValue(outputs);
   });
 
   it('is in the model catalog', () => {
@@ -102,11 +103,24 @@ describe('ObjectDetector', () => {
     ]);
   });
 
+  it('detects in raw pixels synchronously with runSync', async () => {
+    const detector = await ObjectDetector.load();
+    const pixels = new ArrayBuffer(8);
+    const info = { width: 720, height: 1280, format: 'bgra' as const, rotation: 90 };
+    const objects = detector.detectPixels(pixels, info, { labels: ['cat'] });
+    expect(mocks.pixelsToTensor).toHaveBeenCalledWith(pixels, info, { width: 640, height: 640 });
+    expect(mocks.run).not.toHaveBeenCalled();
+    const [, sizes] = mocks.runSync.mock.calls[0]![0];
+    expect(Array.from(new BigInt64Array(sizes.data))).toEqual([640n, 480n]);
+    expect(objects.map((o) => o.label)).toEqual(['cat']);
+  });
+
   it('rejects unknown models and use after dispose', async () => {
     await expect(ObjectDetector.load('nope' as never)).rejects.toThrow('Unknown detection model');
     const detector = await ObjectDetector.load();
     detector.dispose();
     expect(mocks.dispose).toHaveBeenCalled();
     await expect(detector.detect('file:///photo.jpg')).rejects.toThrow('disposed');
+    expect(() => detector.detectPixels(new ArrayBuffer(4), { width: 1, height: 1, format: 'rgba' })).toThrow('disposed');
   });
 });

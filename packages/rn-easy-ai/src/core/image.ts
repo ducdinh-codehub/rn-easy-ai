@@ -1,5 +1,5 @@
 import { native } from '../native';
-import type { ImageTensorOptions } from '../specs/OnDeviceAI.nitro';
+import type { ImageTensorOptions, PixelsInfo } from '../specs/OnDeviceAI.nitro';
 
 export interface ImageTensorData {
   /** Pixel values, laid out as `shape` says. */
@@ -31,14 +31,37 @@ export interface ImageTensorData {
  * ```
  */
 export async function imageToTensor(path: string, options: ImageTensorOptions): Promise<ImageTensorData> {
+  checkSize(options);
+  const result = await native().imageToTensor(path, options);
+  return { ...result, data: new Float32Array(result.data) };
+}
+
+/**
+ * Same as {@linkcode imageToTensor}, for raw 8-bit pixels already in memory, such as a
+ * camera frame. Runs synchronously on the calling thread and doesn't keep `pixels`.
+ *
+ * `info.rotation` is how far (0, 90, 180 or 270 degrees clockwise) the pixels must be
+ * turned to be upright; `sourceWidth`/`sourceHeight` and `toImageCoords` then refer to the
+ * upright image.
+ *
+ * ```ts
+ * const img = pixelsToTensor(buffer, { width: 1280, height: 720, format: 'bgra', rotation: 90 },
+ *   { width: 640, height: 640 });
+ * ```
+ */
+export function pixelsToTensor(pixels: ArrayBuffer, info: PixelsInfo, options: ImageTensorOptions): ImageTensorData {
+  checkSize(options);
+  const result = native().pixelsToTensor(pixels, info, options);
+  return { ...result, data: new Float32Array(result.data) };
+}
+
+function checkSize(options: ImageTensorOptions): void {
   for (const side of ['width', 'height'] as const) {
     const value = options[side];
     if (value !== undefined && !(Number.isInteger(value) && value > 0)) {
       throw new Error(`${side} must be a positive integer, got ${value}`);
     }
   }
-  const result = await native().imageToTensor(path, options);
-  return { ...result, data: new Float32Array(result.data) };
 }
 
 /** Maps a point from tensor coordinates back to the original (upright) image. */
