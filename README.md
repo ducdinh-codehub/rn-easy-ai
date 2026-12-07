@@ -9,6 +9,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🇬🇧 **English text-to-speech** with 28 American and British voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
+- 📦 **Object detection**: find people, cars, animals and 70+ other everyday objects in photos (D-FINE)
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 💬 **Local LLM chat**: a small Vietnamese-capable model (Qwen2.5) that runs offline on the phone
 - 🧠 **Run any ONNX model** with a few lines of code
@@ -23,6 +24,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - [Text-to-speech](#text-to-speech)
 - [Speaker verification](#speaker-verification)
 - [Voice analysis](#voice-analysis)
+- [Object detection](#object-detection)
 - [Vietnamese OCR](#vietnamese-ocr)
 - [Local LLM (chat)](#local-llm-chat)
 - [Run your own ONNX model](#run-your-own-onnx-model)
@@ -336,6 +338,46 @@ if (result) {
 
 ---
 
+## Object detection
+
+Find objects in a photo: people, cars, animals, food, furniture and more (the 80
+[COCO](https://cocodataset.org) classes, listed in `COCO_LABELS`). Each result has a label,
+a score from 0 to 1, and a box in photo pixels.
+
+```tsx
+import { ObjectDetector } from 'rn-easy-ai/vision';
+
+// Downloads the model (16 MB) the first time, then loads it from storage.
+const detector = await ObjectDetector.load('dfine-n-coco', {
+  onProgress: (p) => console.log(`Downloading: ${Math.round(p.fraction * 100)}%`),
+});
+
+const objects = await detector.detect(photoUri, { threshold: 0.5 });
+// For a photo of two cats on a couch:
+// [
+//   { label: 'cat', labelId: 15, score: 0.96, box: { x: 12, y: 55, width: 304, height: 416 } },
+//   { label: 'cat', labelId: 15, score: 0.93, box: { x: 340, y: 26, width: 300, height: 346 } },
+//   { label: 'remote', labelId: 65, score: 0.92, box: { x: 40, y: 73, width: 136, height: 45 } },
+//   ...
+// ]
+
+detector.dispose();
+```
+
+- `photoUri` is a local JPEG, PNG or BMP file (`file://` or a path). Copy `content://` or
+  `ph://` images from a photo picker to a file first.
+- Boxes are in pixels of the upright photo. EXIF rotation from the camera is already applied.
+- `threshold` (default 0.5) drops weak results. `labels: ['person', 'car']` keeps only those
+  classes, and `maxResults` limits how many come back.
+- Load the detector once and reuse it. Pass `providers: ['coreml']` (iOS) or `['nnapi']`
+  (Android) to `load` to try the phone's neural hardware; CPU is the fallback.
+
+The model is [D-FINE](https://github.com/Peterande/D-FINE)-N (Apache-2.0): 4 million
+parameters, 42.8 AP on COCO. It is exported to ONNX by `scripts/models/convert_dfine_onnx.py`,
+which checks it against the original PyTorch model.
+
+---
+
 ## Vietnamese OCR
 
 Read printed Vietnamese text, with all its accents, from a photo: ID cards (CCCD), forms,
@@ -551,6 +593,7 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | Speaker verification | `speaker-titanet-small` | TitaNet Small (NVIDIA NeMo) | 38 MB | English | Auto | CC-BY-4.0 ¹ |
 | OCR (text recognition) | — | EasyOCR `latin_g2` | 15.4 MB | Vietnamese, English, Latin scripts | Manual ² | Apache-2.0 |
 | Text-to-speech | — | Any [Piper](https://github.com/rhasspy/piper) voice (sherpa-onnx format) | Varies | Many | Manual ³ | Per voice |
+| Object detection | `dfine-n-coco` | D-FINE-N, 80 COCO classes | 16 MB | — | Auto | Apache-2.0 |
 | Voice analysis | — | No model needed | 0 | Any | — | — |
 | Local LLM | `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) | 491 MB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 | Local LLM | `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) | 1.1 GB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |

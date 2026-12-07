@@ -33,6 +33,11 @@
       "types": "./lib/typescript/voice/index.d.ts",
       "default": "./lib/module/voice/index.js"
     },
+    "./vision": {
+      "source": "./src/vision/index.ts",
+      "types": "./lib/typescript/vision/index.d.ts",
+      "default": "./lib/module/vision/index.js"
+    },
     "./llm": {
       "source": "./src/llm/index.ts",
       "types": "./lib/typescript/llm/index.d.ts",

@@ -13,6 +13,7 @@ const libraryEntries = {
   'rn-easy-ai': 'index.ts',
   'rn-easy-ai/tts': 'tts/index.ts',
   'rn-easy-ai/voice': 'voice/index.ts',
+  'rn-easy-ai/vision': 'vision/index.ts',
 };
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const entry = libraryEntries[moduleName];

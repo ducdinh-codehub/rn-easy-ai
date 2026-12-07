@@ -20,7 +20,8 @@ export type {
   TensorType,
 } from './specs/OnDeviceAI.nitro';
 
-// Features are also available as `rn-easy-ai/tts` and `/voice`. The on-device LLM is only
-// available as `rn-easy-ai/llm`, so apps that don't use it never need llama.rn.
+// Features are also available as `rn-easy-ai/tts`, `/voice` and `/vision`. The on-device
+// LLM is only available as `rn-easy-ai/llm`, so apps that don't use it never need llama.rn.
 export * from './tts';
 export * from './voice';
+export * from './vision';
