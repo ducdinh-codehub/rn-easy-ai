@@ -4,7 +4,7 @@
 // Cloudflare R2, your own CDN), call `ModelManager.configure({ resolveUrl })` once at
 // startup instead of editing this file.
 
-export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm';
+export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm' | 'object-detection';
 
 export interface ModelFile {
   /** File name on the device, inside the model's folder. May include folders. */
@@ -306,8 +306,38 @@ const llmModels: LlmModelSpec[] = [
   },
 ];
 
+export interface DetectionModelSpec extends ModelSpec {
+  /** Side of the square image the model takes, in pixels. */
+  inputSize: number;
+}
+
+// Exported by scripts/models/convert_dfine_onnx.py and published as releases of
+// ducdinh-codehub/rn-easy-ai-models.
+const DETECTION = 'https://github.com/ducdinh-codehub/rn-easy-ai-models/releases/download';
+
+const detectionModels: DetectionModelSpec[] = [
+  {
+    id: 'dfine-n-coco',
+    task: 'object-detection',
+    name: 'D-FINE-N',
+    description: '80 everyday object classes (COCO). Small and fast.',
+    license: 'Apache-2.0',
+    sizeMb: 16,
+    inputSize: 640,
+    files: [
+      {
+        name: 'model.onnx',
+        url: `${DETECTION}/dfine-n-coco/dfine_n_coco.onnx`,
+        bytes: 15536136,
+        md5: '3fb5beef1cd5e54bf76754e68e1d1d46',
+      },
+    ],
+  },
+];
+
 export const SPEAKER_MODELS = speakerModels;
 export const LLM_MODELS = llmModels;
+export const DETECTION_MODELS = detectionModels;
 
 export const BUILT_IN_MODELS: ModelSpec[] = [
   ...speakerModels,
@@ -315,4 +345,5 @@ export const BUILT_IN_MODELS: ModelSpec[] = [
   kokoroEnModel,
   ...kokoroVoiceModels,
   ...llmModels,
+  ...detectionModels,
 ];
