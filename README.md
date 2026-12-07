@@ -9,7 +9,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - 🇬🇧 **English text-to-speech** with 28 American and British voices (Kokoro)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
-- 📦 **Object detection**: find people, cars, animals and 70+ other everyday objects in photos (D-FINE)
+- 📦 **Object detection**: find people, cars, animals and 70+ other everyday objects, in photos or live from the camera (D-FINE)
 - 🪪 **Vietnamese OCR**: read text from ID cards and documents
 - 💬 **Local LLM chat**: a small Vietnamese-capable model (Qwen2.5) that runs offline on the phone
 - 🧠 **Run any ONNX model** with a few lines of code
@@ -345,9 +345,21 @@ if (result) {
 
 ## Object detection
 
-Find objects in a photo: people, cars, animals, food, furniture and more (the 80
+Find objects: people, cars, animals, food, furniture and more (the 80
 [COCO](https://cocodataset.org) classes, listed in `COCO_LABELS`). Each result has a label,
-a score from 0 to 1, and a box in photo pixels.
+a score from 0 to 1, and a box in pixels.
+
+Pick what fits your app. Nothing opens the camera unless you render the camera component.
+
+| You have… | Use | Camera | Platforms |
+|---|---|---|---|
+| A photo file (gallery, download, upload) | [`detector.detect(uri)`](#photos) | Not needed | iOS, Android |
+| Nothing yet, and want live detection | [`<ObjectDetectionCamera />`](#real-time-camera) | Ours | iOS (Android coming) |
+| Your own camera or frames (e.g. VisionCamera) | [`detector.detectPixels(buffer, info)`](#your-own-camera-frames) | Yours | iOS, Android |
+
+All three use the same model, downloaded once (16 MB) the first time.
+
+### Photos
 
 ```tsx
 import { ObjectDetector } from 'rn-easy-ai/vision';
@@ -374,15 +386,98 @@ detector.dispose();
 - Boxes are in pixels of the upright photo. EXIF rotation from the camera is already applied.
 - `threshold` (default 0.5) drops weak results. `labels: ['person', 'car']` keeps only those
   classes, and `maxResults` limits how many come back.
-- `detector.detectPixels(buffer, info)` does the same for raw pixels, such as a camera
-  frame, synchronously on the calling thread (see `pixelsToTensor` under
-  [Images as input](#images-as-input)).
 - Load the detector once and reuse it. Pass `providers: ['coreml']` (iOS) or `['nnapi']`
   (Android) to `load` to try the phone's neural hardware; CPU is the fallback.
+- No camera permission is needed.
 
-The model is [D-FINE](https://github.com/Peterande/D-FINE)-N (Apache-2.0): 4 million
-parameters, 42.8 AP on COCO. It is exported to ONNX by `scripts/models/convert_dfine_onnx.py`,
-which checks it against the original PyTorch model.
+### Real-time camera
+
+`ObjectDetectionCamera` is a camera preview that finds objects live. The camera, the model
+and the boxes all run natively; your JS only receives the results, about 10 times a second.
+**iOS only for now.**
+
+1. Add the camera permission text (the app crashes without it):
+
+   ```json
+   // Expo: app.json
+   { "expo": { "ios": { "infoPlist": {
+     "NSCameraUsageDescription": "The camera is used to find objects in real time."
+   } } } }
+   ```
+
+   In a bare React Native app, add the same `NSCameraUsageDescription` key to
+   `ios/<YourApp>/Info.plist`.
+
+2. Rebuild the app (`npx expo run:ios`, or `pod install` then `npx react-native run-ios`).
+
+3. Render it:
+
+   ```tsx
+   import { useIsFocused } from '@react-navigation/native';
+   import { ObjectDetectionCamera } from 'rn-easy-ai/vision';
+
+   function LiveScreen() {
+     const isFocused = useIsFocused();
+     const [label, setLabel] = useState('');
+     return (
+       <View style={{ flex: 1 }}>
+         <ObjectDetectionCamera
+           style={StyleSheet.absoluteFill}
+           isActive={isFocused}                                   // stop the camera on other screens
+           maxResults={1}                                         // only the best object
+           region={{ x: 0.15, y: 0.3, width: 0.7, height: 0.4 }} // only look inside this box
+           onDetections={({ objects, fps }) => setLabel(objects[0]?.label ?? '')}
+           onError={(message) => console.warn(message)}
+         />
+         <Text style={{ position: 'absolute', bottom: 40, alignSelf: 'center', color: 'white' }}>
+           {label}
+         </Text>
+       </View>
+     );
+   }
+   ```
+
+The first time, it downloads the model (see `onModelProgress`) and asks for camera
+permission. `onDetections` receives `{ objects, fps, inferenceMs, frameWidth, frameHeight }`;
+each object has `label`, `labelId`, `score` and a `box` in pixels of the upright camera frame.
+
+| Prop | Default | |
+|---|---|---|
+| `model` | `'dfine-n-coco'` | Detection model |
+| `threshold` | `0.5` | Minimum score |
+| `maxResults` | `20` | `1` keeps only the most confident object |
+| `region` | whole view | Rectangle to search in, as fractions (0-1) of the view. The model sees only this part at full resolution, so small objects there are found better. It is outlined on screen and the rest is dimmed |
+| `showBoxes` | `true` | Draw boxes and labels over the preview |
+| `facing` | `'back'` | `'front'` for the selfie camera |
+| `isActive` | `true` | `false` stops the camera, e.g. when the screen is not visible |
+| `onDetections`, `onModelProgress`, `onError` | | Results, first-time download progress, and problems such as a denied permission |
+
+While the model is busy with one frame, newer frames replace older ones, so the preview
+stays smooth even when detection runs at fewer frames per second than the camera.
+
+### Your own camera frames
+
+If your app already has a camera (for example
+[VisionCamera](https://github.com/mrousavy/react-native-vision-camera)) or another source of
+frames, pass the raw pixels to `detectPixels`. It runs synchronously on the calling thread:
+
+```ts
+const objects = detector.detectPixels(frameBuffer, {
+  width: 1280,
+  height: 720,
+  bytesPerRow: 5120,
+  format: 'bgra',   // 'rgb', 'rgba' or 'bgra'
+  rotation: 90,     // degrees to turn the frame clockwise to make it upright
+});
+```
+
+See `pixelsToTensor` under [Images as input](#images-as-input) for the pixel formats.
+
+### Detection model
+
+[D-FINE](https://github.com/Peterande/D-FINE)-N (Apache-2.0): 4 million parameters, 42.8 AP on
+COCO, about 50 ms per image on a laptop CPU. It is exported to ONNX by
+`scripts/models/convert_dfine_onnx.py`, which checks it against the original PyTorch model.
 
 ---
 

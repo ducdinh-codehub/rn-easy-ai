@@ -42,6 +42,9 @@ struct Result {
   double scaleY;
   double offsetX;
   double offsetY;
+  /** Top-left of the crop that was used, in upright image pixels (0, 0 without a crop). */
+  int cropX = 0;
+  int cropY = 0;
 };
 
 enum class PixelFormat { RGB, RGBA, BGRA };
@@ -57,6 +60,14 @@ struct PixelsInfo {
   int rotation = 0;
   /** Flip horizontally after rotating, e.g. for a front camera. */
   bool mirror = false;
+  /**
+   * Only use this part of the image, in pixels of the upright (rotated, mirrored) image.
+   * A width or height of 0 means the whole image. Clamped to the image.
+   */
+  int cropX = 0;
+  int cropY = 0;
+  int cropWidth = 0;
+  int cropHeight = 0;
 };
 
 /** EXIF orientation (1-8) of a JPEG, or 1 when there is none. */

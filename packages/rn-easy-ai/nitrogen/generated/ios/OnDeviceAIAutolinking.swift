@@ -12,5 +12,15 @@ import NitroModules
 public final class OnDeviceAIAutolinking {
   public typealias bridge = margelo.nitro.ondeviceai.bridge.swift
 
+  public static func createObjectDetectionCamera() -> bridge.std__shared_ptr_HybridObjectDetectionCameraSpec_ {
+    let hybridObject = HybridObjectDetectionCamera()
+    return { () -> bridge.std__shared_ptr_HybridObjectDetectionCameraSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
   
+  public static func isObjectDetectionCameraRecyclable() -> Bool {
+    return HybridObjectDetectionCamera.self is any RecyclableView.Type
+  }
 }

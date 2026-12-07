@@ -33,6 +33,8 @@ target_sources(
   # Autolinking Setup
   ../nitrogen/generated/android/OnDeviceAIOnLoad.cpp
   # Shared Nitrogen C++ sources
+  ../nitrogen/generated/shared/c++/HybridObjectDetectionCameraSpec.cpp
+  ../nitrogen/generated/shared/c++/views/HybridObjectDetectionCameraComponent.cpp
   ../nitrogen/generated/shared/c++/HybridOnnxSessionSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSpeakerEmbedderSpec.cpp
   ../nitrogen/generated/shared/c++/HybridOfflineTtsSpec.cpp

@@ -344,7 +344,30 @@ Result fromPixels(const uint8_t* data, size_t size, const PixelsInfo& info, cons
     default:
       throw std::invalid_argument("rotation must be 0, 90, 180 or 270, got " + std::to_string(info.rotation) + ".");
   }
-  return process(pixels, orientation, options);
+  if (info.cropWidth <= 0 || info.cropHeight <= 0) return process(pixels, orientation, options);
+
+  // Clamp the crop to the upright image, then find the same rectangle in the stored pixels
+  // by mapping two opposite corners. The crop is a view into `data`: nothing is copied.
+  bool swapsSides = orientation >= 5;
+  int uprightW = swapsSides ? info.height : info.width;
+  int uprightH = swapsSides ? info.width : info.height;
+  int x0 = std::clamp(info.cropX, 0, uprightW - 1);
+  int y0 = std::clamp(info.cropY, 0, uprightH - 1);
+  int x1 = std::clamp(info.cropX + info.cropWidth, x0 + 1, uprightW);
+  int y1 = std::clamp(info.cropY + info.cropHeight, y0 + 1, uprightH);
+  int ax, ay, bx, by;
+  storedPosition(orientation, x0, y0, info.width, info.height, ax, ay);
+  storedPosition(orientation, x1 - 1, y1 - 1, info.width, info.height, bx, by);
+  int sx = std::min(ax, bx), sy = std::min(ay, by);
+  Pixels cropped = pixels;
+  cropped.data = pixels.data + static_cast<size_t>(sy) * bytesPerRow + static_cast<size_t>(sx) * bytesPerPixel;
+  cropped.width = std::abs(bx - ax) + 1;
+  cropped.height = std::abs(by - ay) + 1;
+
+  Result result = process(cropped, orientation, options);
+  result.cropX = x0;
+  result.cropY = y0;
+  return result;
 }
 
 Result fromFile(const std::string& path, const Options& options) {

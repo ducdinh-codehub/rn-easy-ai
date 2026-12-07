@@ -1,0 +1,20 @@
+{
+  "uiViewClassName": "ObjectDetectionCamera",
+  "supportsRawText": false,
+  "bubblingEventTypes": {},
+  "directEventTypes": {},
+  "validAttributes": {
+    "modelPath": true,
+    "inputSize": true,
+    "labels": true,
+    "threshold": true,
+    "maxResults": true,
+    "showBoxes": true,
+    "facing": true,
+    "isActive": true,
+    "region": true,
+    "onDetections": true,
+    "onError": true,
+    "hybridRef": true
+  }
+}

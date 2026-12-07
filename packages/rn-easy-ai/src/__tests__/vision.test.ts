@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
@@ -11,9 +13,17 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('../core/modelManager', () => ({ ModelManager: { ensure: mocks.ensure } }));
 vi.mock('../core/runtime', () => ({ loadOnnxModel: mocks.loadOnnxModel }));
+vi.mock('react-native', () => ({
+  Platform: { OS: 'ios' },
+  StyleSheet: { create: <T>(s: T) => s },
+  Text: 'Text',
+  View: 'View',
+}));
+vi.mock('react-native-nitro-modules', () => ({ callback: (f: unknown) => ({ f }), getHostComponent: vi.fn() }));
 vi.mock('../core/image', () => ({ imageToTensor: mocks.imageToTensor, pixelsToTensor: mocks.pixelsToTensor }));
 
 const { ObjectDetector, parseDetections, COCO_LABELS } = await import('../vision');
+const { OBJECT_DETECTION_CAMERA_VIEW_CONFIG } = await import('../vision/ObjectDetectionCamera');
 const { BUILT_IN_MODELS } = await import('../core/models');
 
 // Three raw detections as D-FINE returns them: labels, xyxy boxes in photo pixels, scores.
@@ -122,5 +132,14 @@ describe('ObjectDetector', () => {
     expect(mocks.dispose).toHaveBeenCalled();
     await expect(detector.detect('file:///photo.jpg')).rejects.toThrow('disposed');
     expect(() => detector.detectPixels(new ArrayBuffer(4), { width: 1, height: 1, format: 'rgba' })).toThrow('disposed');
+  });
+});
+
+describe('ObjectDetectionCamera', () => {
+  it('has the same view config as nitrogen generated', () => {
+    const generated = JSON.parse(
+      readFileSync(join(__dirname, '../../nitrogen/generated/shared/json/ObjectDetectionCameraConfig.json'), 'utf8'),
+    );
+    expect(OBJECT_DETECTION_CAMERA_VIEW_CONFIG).toEqual(generated);
   });
 });
