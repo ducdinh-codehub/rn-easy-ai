@@ -1,7 +1,7 @@
 import { OnDeviceAIError } from '../core/errors';
 import { ModelManager, type DownloadProgress } from '../core/modelManager';
 import { SPEAKER_MODELS } from '../core/models';
-import { readWav, type PcmAudio } from '../core/wav';
+import { readWav, resample, type PcmAudio } from '../core/wav';
 import { native } from '../native';
 import type { SpeakerEmbedder } from '../specs/OnDeviceAI.nitro';
 
@@ -38,20 +38,7 @@ export type AudioInput = string | PcmAudio;
 /** All supported speaker models were trained on 16 kHz audio. */
 const MODEL_SAMPLE_RATE = 16000;
 
-/** Linear-interpolation resampler. Good enough for speaker embeddings, which ignore high frequencies. */
-export function resample(samples: Float32Array, from: number, to: number): Float32Array {
-  if (from === to) return samples;
-  const out = new Float32Array(Math.floor((samples.length * to) / from));
-  const step = from / to;
-  for (let i = 0; i < out.length; i++) {
-    const pos = i * step;
-    const i0 = Math.floor(pos);
-    const i1 = Math.min(i0 + 1, samples.length - 1);
-    const t = pos - i0;
-    out[i] = samples[i0]! * (1 - t) + samples[i1]! * t;
-  }
-  return out;
-}
+export { resample };
 
 function normalize(v: ArrayLike<number>): number[] {
   let sum = 0;

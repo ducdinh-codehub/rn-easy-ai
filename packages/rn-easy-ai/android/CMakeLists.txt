@@ -21,6 +21,8 @@ add_library(${PACKAGE_NAME} SHARED
         ../cpp/HybridOnnxSession.cpp
         ../cpp/HybridSpeakerEmbedder.cpp
         ../cpp/HybridOfflineTts.cpp
+        ../cpp/HybridSpeechRecognizer.cpp
+        ../cpp/HybridVoiceActivityDetector.cpp
         ../cpp/ImageDecoder.cpp
         ../cpp/CameraDetector.cpp
 )

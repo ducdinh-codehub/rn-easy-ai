@@ -21,6 +21,10 @@ public:
   createVitsTts(const VitsTtsConfig& config) override;
   std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>>
   createKokoroTts(const KokoroTtsConfig& config) override;
+  std::shared_ptr<Promise<std::shared_ptr<HybridSpeechRecognizerSpec>>>
+  createOfflineRecognizer(const OfflineRecognizerConfig& config) override;
+  std::shared_ptr<Promise<std::shared_ptr<HybridVoiceActivityDetectorSpec>>>
+  createVad(const VadConfig& config) override;
   std::shared_ptr<Promise<ImageTensor>>
   imageToTensor(const std::string& path, const ImageTensorOptions& options) override;
   ImageTensor pixelsToTensor(const std::shared_ptr<ArrayBuffer>& pixels, const PixelsInfo& info,
