@@ -1,7 +1,7 @@
 {
   "name": "rn-easy-ai",
-  "version": "0.2.2",
-  "description": "On-device AI for React Native: Vietnamese text-to-speech, speaker verification, Vietnamese OCR, a local LLM and ONNX inference. Offline, private, one shared ONNX Runtime.",
+  "version": "0.2.3",
+  "description": "On-device AI for React Native: Vietnamese text-to-speech, speech-to-text, speaker verification, Vietnamese OCR, a local LLM and ONNX inference. Offline, private, one shared ONNX Runtime.",
   "license": "MIT",
   "author": "Duc Dinh <dinhduc4work@gmail.com>",
   "repository": {
