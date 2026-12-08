@@ -22,6 +22,8 @@ namespace margelo::nitro::ondeviceai {
       prototype.registerHybridMethod("createSpeakerEmbedder", &HybridOnDeviceAISpec::createSpeakerEmbedder);
       prototype.registerHybridMethod("createVitsTts", &HybridOnDeviceAISpec::createVitsTts);
       prototype.registerHybridMethod("createKokoroTts", &HybridOnDeviceAISpec::createKokoroTts);
+      prototype.registerHybridMethod("createOfflineRecognizer", &HybridOnDeviceAISpec::createOfflineRecognizer);
+      prototype.registerHybridMethod("createVad", &HybridOnDeviceAISpec::createVad);
       prototype.registerHybridMethod("imageToTensor", &HybridOnDeviceAISpec::imageToTensor);
       prototype.registerHybridMethod("pixelsToTensor", &HybridOnDeviceAISpec::pixelsToTensor);
     });

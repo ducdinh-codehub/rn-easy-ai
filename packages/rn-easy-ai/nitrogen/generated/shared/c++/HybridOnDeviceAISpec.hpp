@@ -29,6 +29,14 @@ namespace margelo::nitro::ondeviceai { class HybridOfflineTtsSpec; }
 namespace margelo::nitro::ondeviceai { struct VitsTtsConfig; }
 // Forward declaration of `KokoroTtsConfig` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { struct KokoroTtsConfig; }
+// Forward declaration of `HybridSpeechRecognizerSpec` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { class HybridSpeechRecognizerSpec; }
+// Forward declaration of `OfflineRecognizerConfig` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct OfflineRecognizerConfig; }
+// Forward declaration of `HybridVoiceActivityDetectorSpec` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { class HybridVoiceActivityDetectorSpec; }
+// Forward declaration of `VadConfig` to properly resolve imports.
+namespace margelo::nitro::ondeviceai { struct VadConfig; }
 // Forward declaration of `ImageTensor` to properly resolve imports.
 namespace margelo::nitro::ondeviceai { struct ImageTensor; }
 // Forward declaration of `ImageTensorOptions` to properly resolve imports.
@@ -48,6 +56,10 @@ namespace margelo::nitro::ondeviceai { struct PixelsInfo; }
 #include "HybridOfflineTtsSpec.hpp"
 #include "VitsTtsConfig.hpp"
 #include "KokoroTtsConfig.hpp"
+#include "HybridSpeechRecognizerSpec.hpp"
+#include "OfflineRecognizerConfig.hpp"
+#include "HybridVoiceActivityDetectorSpec.hpp"
+#include "VadConfig.hpp"
 #include "ImageTensor.hpp"
 #include "ImageTensorOptions.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
@@ -91,6 +103,8 @@ namespace margelo::nitro::ondeviceai {
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridSpeakerEmbedderSpec>>> createSpeakerEmbedder(const std::string& modelPath, double threads) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createVitsTts(const VitsTtsConfig& config) = 0;
       virtual std::shared_ptr<Promise<std::shared_ptr<HybridOfflineTtsSpec>>> createKokoroTts(const KokoroTtsConfig& config) = 0;
+      virtual std::shared_ptr<Promise<std::shared_ptr<HybridSpeechRecognizerSpec>>> createOfflineRecognizer(const OfflineRecognizerConfig& config) = 0;
+      virtual std::shared_ptr<Promise<std::shared_ptr<HybridVoiceActivityDetectorSpec>>> createVad(const VadConfig& config) = 0;
       virtual std::shared_ptr<Promise<ImageTensor>> imageToTensor(const std::string& path, const ImageTensorOptions& options) = 0;
       virtual ImageTensor pixelsToTensor(const std::shared_ptr<ArrayBuffer>& pixels, const PixelsInfo& info, const ImageTensorOptions& options) = 0;
 

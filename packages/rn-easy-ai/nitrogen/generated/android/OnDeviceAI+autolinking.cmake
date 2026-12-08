@@ -38,6 +38,8 @@ target_sources(
   ../nitrogen/generated/shared/c++/HybridOnnxSessionSpec.cpp
   ../nitrogen/generated/shared/c++/HybridSpeakerEmbedderSpec.cpp
   ../nitrogen/generated/shared/c++/HybridOfflineTtsSpec.cpp
+  ../nitrogen/generated/shared/c++/HybridSpeechRecognizerSpec.cpp
+  ../nitrogen/generated/shared/c++/HybridVoiceActivityDetectorSpec.cpp
   ../nitrogen/generated/shared/c++/HybridOnDeviceAISpec.cpp
   # Android-specific Nitrogen C++ sources
   

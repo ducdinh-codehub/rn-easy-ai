@@ -28,6 +28,11 @@
       "types": "./lib/typescript/tts/index.d.ts",
       "default": "./lib/module/tts/index.js"
     },
+    "./stt": {
+      "source": "./src/stt/index.ts",
+      "types": "./lib/typescript/stt/index.d.ts",
+      "default": "./lib/module/stt/index.js"
+    },
     "./voice": {
       "source": "./src/voice/index.ts",
       "types": "./lib/typescript/voice/index.d.ts",
@@ -86,6 +91,11 @@
     "text-to-speech",
     "tts",
     "speech-synthesis",
+    "speech-to-text",
+    "stt",
+    "speech-recognition",
+    "asr",
+    "zipformer",
     "kokoro",
     "piper",
     "vietnamese",

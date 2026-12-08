@@ -2,11 +2,12 @@
 
 # rn-easy-ai
 
-**On-device AI for React Native.** Speak Vietnamese and English text out loud, recognize who is speaking,
+**On-device AI for React Native.** Speak Vietnamese and English text out loud, turn speech into text, recognize who is speaking,
 and run your own ONNX models, all on the phone. No server, no API key, works offline.
 
 - 🗣️ **Vietnamese text-to-speech** with 13 natural voices (Kokoro)
 - 🇬🇧 **English text-to-speech** with 28 American and British voices (Kokoro)
+- 🎙️ **Speech-to-text** in Vietnamese and English, from a file or live from the microphone (Zipformer)
 - 🔐 **Speaker verification**: check whether a voice belongs to an enrolled person
 - 📈 **Voice analysis**: pitch, tone, intonation and loudness
 - 📦 **Object detection**: find people, cars, animals and 70+ other everyday objects, in photos or live from the camera (D-FINE)
@@ -22,6 +23,7 @@ and run your own ONNX models, all on the phone. No server, no API key, works off
 - [Installation](#installation)
 - [Quick start: your first spoken sentence](#quick-start-your-first-spoken-sentence)
 - [Text-to-speech](#text-to-speech)
+- [Speech-to-text](#speech-to-text)
 - [Speaker verification](#speaker-verification)
 - [Voice analysis](#voice-analysis)
 - [Object detection](#object-detection)
@@ -273,6 +275,92 @@ import { PiperVoice } from 'rn-easy-ai/tts';
 const piper = await PiperVoice.load({ dir: voiceFolderUri });
 const audio = await piper.synthesize('Xin chào', { speed: 1 });
 ```
+
+---
+
+## Speech-to-text
+
+Turn Vietnamese or English speech into text. Runs offline on the phone.
+
+### Transcribe a recording
+
+```ts
+import { SpeechToText } from 'rn-easy-ai/stt';
+
+// 'vi' or 'en'. Downloads the model (about 75 MB) the first time only.
+const stt = await SpeechToText.load('vi', {
+  onProgress: (p) => setProgress(p.fraction),
+});
+
+const { text } = await stt.transcribe(wavUri);
+// "Xin chào Việt Nam"
+```
+
+The input can be a 16-bit WAV file URI or decoded audio (`{ samples, sampleRate }`), at any
+sample rate. Recordings longer than 30 seconds are split at pauses automatically, and
+`segments` tells you when each sentence was said:
+
+```ts
+const { segments } = await stt.transcribe(longWavUri);
+// [{ text: 'Xin chào', start: 0.4, end: 1.6 }, ...]   (times in seconds)
+```
+
+### Live from the microphone
+
+Create a session and feed it audio as it is recorded. Each sentence is returned as soon as the
+speaker pauses. This example uses `useAudioStream` from `expo-audio` (58 or newer):
+
+```tsx
+import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
+import { useRef, useState } from 'react';
+import { SpeechToText, type SttSession } from 'rn-easy-ai/stt';
+
+function Dictation({ stt }: { stt: SpeechToText }) {
+  const [text, setText] = useState('');
+  const session = useRef<SttSession | null>(null);
+
+  const { stream, isStreaming } = useAudioStream({
+    sampleRate: 16000,
+    channels: 1,
+    encoding: 'float32',
+    onBuffer: (b) => session.current?.feed(new Float32Array(b.data), b.sampleRate),
+  });
+
+  const start = async () => {
+    await requestRecordingPermissionsAsync();
+    await setAudioModeAsync({ allowsRecording: true });
+    session.current = await stt.createSession({
+      onResult: (s) => setText((t) => `${t} ${s.text}`.trim()),
+    });
+    await stream.start();
+  };
+
+  const stop = async () => {
+    stream.stop();
+    await session.current?.stop(); // transcribes the last sentence
+    session.current = null;
+  };
+
+  // ...render a button that calls start() / stop(), and {text}
+}
+```
+
+Add a microphone permission message to your app: `NSMicrophoneUsageDescription` in
+`Info.plist`, or `microphonePermission` in the `expo-audio` config plugin.
+
+### Good to know
+
+- The output has **no punctuation**. The library fixes the casing ("Xin chào", not "XIN CHÀO").
+- Call `stt.dispose()` when you are done to free the memory.
+- On an iPhone 14 Pro Max, loading takes under 1 second and a 50-second recording is
+  transcribed in about 0.6 seconds.
+
+| Language | Model id | Size |
+|---|---|---|
+| Vietnamese | `stt-zipformer-vi` | 77 MB |
+| English | `stt-zipformer-en` | 70 MB |
+
+Both also download a small voice detector (`vad-silero`, 0.6 MB) that finds the pauses.
 
 ---
 
@@ -704,6 +792,9 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | Text-to-speech | `kokoro-vi-lite` | Kokoro Vietnamese Lite (8-bit) · **default** | 92 MB | Vietnamese | Auto | Apache-2.0 |
 | Text-to-speech | `kokoro-vi` | Kokoro Vietnamese (full precision) | 326 MB | Vietnamese | Auto | Apache-2.0 |
 | Text-to-speech | `kokoro-en` | Kokoro v1.0 English (8-bit), 28 voices ([list](#english)) | 149 MB | American and British English | Auto | Apache-2.0 |
+| Speech-to-text | `stt-zipformer-vi` | Zipformer Vietnamese (8-bit), ~70k hours of training data | 77 MB | Vietnamese | Auto | Apache-2.0 |
+| Speech-to-text | `stt-zipformer-en` | Zipformer English (8-bit), LibriSpeech | 70 MB | English | Auto | Apache-2.0 |
+| Speech-to-text | `vad-silero` | Silero VAD, finds pauses in speech | 0.6 MB | Any | Auto | MIT |
 | TTS voices | `kokoro-vi-voice-<voice>` | 13 Kokoro voices ([list](#voices)) | 0.5 MB each | Vietnamese | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-en` | CAM++ (3D-Speaker) · **recommended** | 28 MB | English-trained; worked on Vietnamese speech in our tests | Auto | Apache-2.0 |
 | Speaker verification | `speaker-campplus-zh-en` | CAM++ Advanced (3D-Speaker) | 26 MB | Chinese + English | Auto | Apache-2.0 |
@@ -717,8 +808,8 @@ time you load them. **Manual** ones you add to your app yourself (see the notes 
 | Local LLM | `qwen2.5-0.5b` | Qwen2.5 0.5B Instruct (Q4_K_M) | 491 MB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 | Local LLM | `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct (Q4_K_M) | 1.1 GB | Vietnamese, English, many more | Auto ⁴ | Apache-2.0 |
 
-**Audio formats:** Kokoro (Vietnamese and English) outputs 24 kHz mono. Speaker models work on 16 kHz audio; other
-sample rates are resampled for you.
+**Audio formats:** Kokoro (Vietnamese and English) outputs 24 kHz mono. Speaker and speech-to-text models work on 16 kHz audio;
+other sample rates are resampled for you.
 
 1. Check the CC-BY-4.0 attribution terms before shipping it in an app.
 2. Export it with `scripts/models/convert_easyocr_onnx.py` (see

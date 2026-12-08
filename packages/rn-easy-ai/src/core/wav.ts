@@ -86,3 +86,18 @@ export function encodeWav(samples: Float32Array, sampleRate: number): Uint8Array
   }
   return new Uint8Array(buffer);
 }
+
+/** Linear-interpolation resampler. Good enough for speech models, which ignore high frequencies. */
+export function resample(samples: Float32Array, from: number, to: number): Float32Array {
+  if (from === to) return samples;
+  const out = new Float32Array(Math.floor((samples.length * to) / from));
+  const step = from / to;
+  for (let i = 0; i < out.length; i++) {
+    const pos = i * step;
+    const i0 = Math.floor(pos);
+    const i1 = Math.min(i0 + 1, samples.length - 1);
+    const t = pos - i0;
+    out[i] = samples[i0]! * (1 - t) + samples[i1]! * t;
+  }
+  return out;
+}

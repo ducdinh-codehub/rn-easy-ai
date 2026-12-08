@@ -104,6 +104,63 @@ export interface OfflineTts
   generate(text: string, speakerId: number, speed: number): Promise<GeneratedAudio>;
 }
 
+export interface OfflineRecognizerConfig {
+  /** Paths to the transducer's `.onnx` parts. */
+  encoder: string;
+  decoder: string;
+  joiner: string;
+  /** Path to `tokens.txt`. */
+  tokens: string;
+  threads?: number;
+}
+
+export interface RecognitionResult {
+  /** Raw model output, e.g. uppercase without punctuation for Zipformer. */
+  text: string;
+  tokens: string[];
+  /** Start time of each token, in seconds. Empty when the model has none. */
+  timestamps: number[];
+}
+
+/** Non-streaming speech recognizer: transcribes one utterance at a time. */
+export interface SpeechRecognizer
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  /** Mono float32 samples in [-1, 1], at any sample rate (resampled natively). */
+  transcribe(samples: ArrayBuffer, sampleRate: number): Promise<RecognitionResult>;
+}
+
+export interface VadConfig {
+  /** Path to `silero_vad.onnx`. */
+  model: string;
+  /** Speech probability above which a frame is speech. Defaults to 0.5. */
+  threshold?: number;
+  /** Silence, in seconds, that ends an utterance. Defaults to 0.5. */
+  minSilenceDuration?: number;
+  /** Shorter utterances are dropped, in seconds. Defaults to 0.25. */
+  minSpeechDuration?: number;
+  /** Longer utterances are split, in seconds. Defaults to 20. */
+  maxSpeechDuration?: number;
+}
+
+export interface SpeechSegment {
+  /** Index of the first sample, counted from the first sample ever fed. */
+  start: number;
+  /** Mono float32 samples at 16 kHz. */
+  samples: ArrayBuffer;
+}
+
+/** Splits a 16 kHz audio stream into utterances. Stateful: use one per stream. */
+export interface VoiceActivityDetector
+  extends HybridObject<{ ios: 'c++'; android: 'c++' }> {
+  /** True while the last audio fed is speech. */
+  readonly isSpeech: boolean;
+  /** Feeds 16 kHz mono float32 samples, returns the utterances that ended. */
+  accept(samples: ArrayBuffer): Promise<SpeechSegment[]>;
+  /** Ends the stream and returns the utterance still in progress, if any. */
+  flush(): Promise<SpeechSegment[]>;
+  reset(): void;
+}
+
 export type ImageFit = 'stretch' | 'contain';
 export type ImageLayout = 'nchw' | 'nhwc';
 export type ImageColor = 'rgb' | 'bgr' | 'gray';
@@ -181,6 +238,8 @@ export interface OnDeviceAI
   createSpeakerEmbedder(modelPath: string, threads: number): Promise<SpeakerEmbedder>;
   createVitsTts(config: VitsTtsConfig): Promise<OfflineTts>;
   createKokoroTts(config: KokoroTtsConfig): Promise<OfflineTts>;
+  createOfflineRecognizer(config: OfflineRecognizerConfig): Promise<SpeechRecognizer>;
+  createVad(config: VadConfig): Promise<VoiceActivityDetector>;
   /** Decodes a JPEG, PNG or BMP file, applies its EXIF rotation, resizes and normalizes it. */
   imageToTensor(path: string, options: ImageTensorOptions): Promise<ImageTensor>;
   /**

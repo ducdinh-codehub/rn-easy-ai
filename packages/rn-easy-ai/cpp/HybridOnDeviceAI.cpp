@@ -3,6 +3,8 @@
 #include "HybridOfflineTts.hpp"
 #include "HybridOnnxSession.hpp"
 #include "HybridSpeakerEmbedder.hpp"
+#include "HybridSpeechRecognizer.hpp"
+#include "HybridVoiceActivityDetector.hpp"
 #include "ImageDecoder.hpp"
 #include "OrtShared.hpp"
 
@@ -161,6 +163,66 @@ HybridOnDeviceAI::createKokoroTts(const KokoroTtsConfig& config) {
         const SherpaOnnxOfflineTts* tts = SherpaOnnxCreateOfflineTts(&ttsConfig);
         if (tts == nullptr) throw std::runtime_error("Could not load Kokoro model: " + model);
         return std::make_shared<HybridOfflineTts>(tts);
+      });
+}
+
+std::shared_ptr<Promise<std::shared_ptr<HybridSpeechRecognizerSpec>>>
+HybridOnDeviceAI::createOfflineRecognizer(const OfflineRecognizerConfig& config) {
+  std::string encoder = toFsPath(config.encoder);
+  std::string decoder = toFsPath(config.decoder);
+  std::string joiner = toFsPath(config.joiner);
+  std::string tokens = toFsPath(config.tokens);
+  int numThreads = std::clamp(static_cast<int>(config.threads.value_or(2)), 1, 8);
+
+  return Promise<std::shared_ptr<HybridSpeechRecognizerSpec>>::async(
+      [encoder, decoder, joiner, tokens, numThreads]() -> std::shared_ptr<HybridSpeechRecognizerSpec> {
+        SherpaOnnxOfflineRecognizerConfig recognizerConfig;
+        std::memset(&recognizerConfig, 0, sizeof(recognizerConfig));
+        recognizerConfig.feat_config.sample_rate = 16000;
+        recognizerConfig.feat_config.feature_dim = 80;
+        recognizerConfig.model_config.transducer.encoder = encoder.c_str();
+        recognizerConfig.model_config.transducer.decoder = decoder.c_str();
+        recognizerConfig.model_config.transducer.joiner = joiner.c_str();
+        recognizerConfig.model_config.tokens = tokens.c_str();
+        recognizerConfig.model_config.num_threads = numThreads;
+        recognizerConfig.model_config.provider = "cpu";
+        recognizerConfig.decoding_method = "greedy_search";
+
+        const SherpaOnnxOfflineRecognizer* recognizer = SherpaOnnxCreateOfflineRecognizer(&recognizerConfig);
+        if (recognizer == nullptr) throw std::runtime_error("Could not load speech recognition model: " + encoder);
+        return std::make_shared<HybridSpeechRecognizer>(recognizer);
+      });
+}
+
+std::shared_ptr<Promise<std::shared_ptr<HybridVoiceActivityDetectorSpec>>>
+HybridOnDeviceAI::createVad(const VadConfig& config) {
+  std::string model = toFsPath(config.model);
+  auto threshold = static_cast<float>(config.threshold.value_or(0.5));
+  auto minSilence = static_cast<float>(config.minSilenceDuration.value_or(0.5));
+  auto minSpeech = static_cast<float>(config.minSpeechDuration.value_or(0.25));
+  auto maxSpeech = static_cast<float>(config.maxSpeechDuration.value_or(20));
+
+  return Promise<std::shared_ptr<HybridVoiceActivityDetectorSpec>>::async(
+      [model, threshold, minSilence, minSpeech, maxSpeech]() -> std::shared_ptr<HybridVoiceActivityDetectorSpec> {
+        // Silero VAD at 16 kHz reads 512-sample windows.
+        constexpr int32_t kWindowSize = 512;
+        SherpaOnnxVadModelConfig vadConfig;
+        std::memset(&vadConfig, 0, sizeof(vadConfig));
+        vadConfig.silero_vad.model = model.c_str();
+        vadConfig.silero_vad.threshold = threshold;
+        vadConfig.silero_vad.min_silence_duration = minSilence;
+        vadConfig.silero_vad.min_speech_duration = minSpeech;
+        vadConfig.silero_vad.max_speech_duration = maxSpeech;
+        vadConfig.silero_vad.window_size = kWindowSize;
+        vadConfig.sample_rate = 16000;
+        vadConfig.num_threads = 1;
+        vadConfig.provider = "cpu";
+
+        // The buffer holds the utterance in progress, so it must outlast maxSpeechDuration.
+        const SherpaOnnxVoiceActivityDetector* vad =
+            SherpaOnnxCreateVoiceActivityDetector(&vadConfig, maxSpeech + 10.0f);
+        if (vad == nullptr) throw std::runtime_error("Could not load VAD model: " + model);
+        return std::make_shared<HybridVoiceActivityDetector>(vad, kWindowSize);
       });
 }
 

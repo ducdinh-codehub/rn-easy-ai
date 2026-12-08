@@ -4,7 +4,7 @@
 // Cloudflare R2, your own CDN), call `ModelManager.configure({ resolveUrl })` once at
 // startup instead of editing this file.
 
-export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm' | 'object-detection';
+export type ModelTask = 'speaker-id' | 'tts' | 'tts-voice' | 'llm' | 'object-detection' | 'stt' | 'vad';
 
 export interface ModelFile {
   /** File name on the device, inside the model's folder. May include folders. */
@@ -335,9 +335,85 @@ const detectionModels: DetectionModelSpec[] = [
   },
 ];
 
+export type SttLanguage = 'vi' | 'en';
+
+export interface SttModelSpec extends ModelSpec {
+  language: SttLanguage;
+  /** File names of the transducer parts inside the model's folder. */
+  encoder: string;
+  decoder: string;
+  joiner: string;
+}
+
+// Non-streaming Zipformer transducers from sherpa-onnx's Hugging Face mirrors, pinned to
+// a commit. They output uppercase text without punctuation; SpeechToText fixes the casing.
+const ZIPFORMER_VI =
+  'https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-vi-int8-2025-04-20/resolve/b2745a435379992ad3f299635468db0c34918e1e';
+const ZIPFORMER_EN =
+  'https://huggingface.co/csukuangfj/sherpa-onnx-zipformer-en-2023-06-26/resolve/11a70a47ec5fd969c17b8d0818681d222a147781';
+
+const sttModels: SttModelSpec[] = [
+  {
+    id: 'stt-zipformer-vi',
+    task: 'stt',
+    language: 'vi',
+    name: 'Zipformer Vietnamese',
+    description: 'Vietnamese speech-to-text, 8-bit.',
+    license: 'Apache-2.0',
+    sizeMb: 77,
+    encoder: 'encoder.int8.onnx',
+    decoder: 'decoder.onnx',
+    joiner: 'joiner.int8.onnx',
+    files: [
+      { name: 'encoder.int8.onnx', url: `${ZIPFORMER_VI}/encoder-epoch-12-avg-8.int8.onnx`, bytes: 70876129, md5: '680412a3fd784c08e4623ff6dfac3eb6' },
+      { name: 'decoder.onnx', url: `${ZIPFORMER_VI}/decoder-epoch-12-avg-8.onnx`, bytes: 5165084, md5: '1dc40d39f715ea4329dec68cc0915944' },
+      { name: 'joiner.int8.onnx', url: `${ZIPFORMER_VI}/joiner-epoch-12-avg-8.int8.onnx`, bytes: 1033417, md5: 'dda1e9ba2b0d87537de2ad8379aa2752' },
+      { name: 'tokens.txt', url: `${ZIPFORMER_VI}/tokens.txt`, bytes: 25847, md5: '759677eb67f5dee031ebc5c90d69a50e' },
+    ],
+  },
+  {
+    id: 'stt-zipformer-en',
+    task: 'stt',
+    language: 'en',
+    name: 'Zipformer English',
+    description: 'English speech-to-text (LibriSpeech), 8-bit.',
+    license: 'Apache-2.0',
+    sizeMb: 70,
+    encoder: 'encoder.int8.onnx',
+    decoder: 'decoder.int8.onnx',
+    joiner: 'joiner.int8.onnx',
+    files: [
+      { name: 'encoder.int8.onnx', url: `${ZIPFORMER_EN}/encoder-epoch-99-avg-1.int8.onnx`, bytes: 68778564, md5: '6995ff3b19d74707a0e2c07ace833566' },
+      { name: 'decoder.int8.onnx', url: `${ZIPFORMER_EN}/decoder-epoch-99-avg-1.int8.onnx`, bytes: 1307236, md5: 'e62f75ee01d770dffa138a9444380013' },
+      { name: 'joiner.int8.onnx', url: `${ZIPFORMER_EN}/joiner-epoch-99-avg-1.int8.onnx`, bytes: 259335, md5: '3cb6b1b67bd576835bce70c91b2f858e' },
+      { name: 'tokens.txt', url: `${ZIPFORMER_EN}/tokens.txt`, bytes: 5048, md5: '1f0910eef8d4c3cd919da96e75bf940c' },
+    ],
+  },
+];
+
+// Silero VAD, used to split long recordings and live audio into utterances.
+const vadModel: ModelSpec = {
+  id: 'vad-silero',
+  task: 'vad',
+  name: 'Silero VAD',
+  description: 'Voice activity detection.',
+  license: 'MIT',
+  sizeMb: 0.6,
+  files: [
+    {
+      name: 'silero_vad.onnx',
+      url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx',
+      bytes: 643854,
+      md5: 'd486e9c504c9034316d53a9f4e0eee2e',
+    },
+  ],
+};
+
 export const SPEAKER_MODELS = speakerModels;
 export const LLM_MODELS = llmModels;
 export const DETECTION_MODELS = detectionModels;
+export const STT_MODELS = sttModels;
+export const VAD_MODEL = vadModel;
 
 export const BUILT_IN_MODELS: ModelSpec[] = [
   ...speakerModels,
@@ -346,4 +422,6 @@ export const BUILT_IN_MODELS: ModelSpec[] = [
   ...kokoroVoiceModels,
   ...llmModels,
   ...detectionModels,
+  ...sttModels,
+  vadModel,
 ];
